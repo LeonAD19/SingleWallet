@@ -5,14 +5,22 @@ import { DashboardComponent } from './pages/dashboard/dashboard';
 import { AccountsComponent } from './pages/accounts/accounts';
 import { TransactionsComponent } from './pages/transactions/transactions';
 import { TransferComponent } from './pages/transfers/transfers';
+import { NavbarComponent } from './components/navbar/navbar';
 import { authGuard } from './guards/auth-guard';
 
 export const routes: Routes = [
     { path: '', redirectTo: 'login', pathMatch: 'full' },
     { path: 'login', component: LoginComponent },
     { path: 'register', component: RegisterComponent },
-    { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
-    { path: 'accounts', component: AccountsComponent, canActivate: [authGuard] },
-    { path: 'transactions', component: TransactionsComponent, canActivate: [authGuard] },
-    { path: 'transfer', component: TransferComponent, canActivate: [authGuard] },
+    {
+        path:'',
+        component: NavbarComponent,
+        canActivate: [authGuard],
+        children:[
+            { path: 'dashboard', component: DashboardComponent},
+            { path: 'accounts', component: AccountsComponent},
+            { path: 'transactions', component: TransactionsComponent},
+            { path: 'transfer', component: TransferComponent},
+        ]
+    }
 ];

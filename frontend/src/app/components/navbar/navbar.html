@@ -1,1 +1,17 @@
-<p>navbar works!</p>
+<div class="dashboard-layout">
+
+<aside class="sidebar">
+    <h2 class="brand">SingleWallet</h2>
+    <nav>
+        <a class="nav-item active" routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+        <a class="nav-item" routerLink="/accounts" routerLinkActive="active">Accounts</a>
+        <a class="nav-item" routerLink="/transactions" routerLinkActive="active">Transactions</a>
+        <a class="nav-item" routerLink="/transfer" routerLinkActive="active">Transfer</a>
+    </nav>
+    <a class="nav-item logout" routerLink="/login">Log Out</a>
+</aside>
+
+<main class="main-content">
+    <router-outlet />
+</main>
+</div>

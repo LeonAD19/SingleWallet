@@ -1,14 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register</title>
 
-    <link rel="stylesheet" href="/frontend/src/app/pages/login/login.css">
-
-    <title>Register</title>
-</head>
-<body>
 <div class="login-container">
     <div class="login-box">
         <h1>Single Wallet</h1>
@@ -17,32 +8,38 @@
         <form #registerForm="ngForm" (ngSubmit)="onRegister()">
             <div class="form-group">
                 <label><strong>Full Name</strong></label>
-                <input type="text" placeholder="Enter your full name" [(ngModel)]="fullName" name="fullName" required #fullNameInput="ngModel" />
+                <input type="text" placeholder="Enter your full name" [(ngModel)]="fullName" name="fullName" required
+                    #fullNameInput="ngModel" />
                 <div *ngIf="fullNameInput.invalid && fullNameInput.touched" class="error">Full name is required.</div>
             </div>
 
             <div class="form-group">
                 <label><strong>Email</strong></label>
-                <input type="email" placeholder="Enter your email" [(ngModel)]="email" name="email" required #emailInput="ngModel" />
+                <input type="email" placeholder="Enter your email" [(ngModel)]="email" name="email" required
+                    #emailInput="ngModel" />
                 <div *ngIf="emailInput.invalid && emailInput.touched" class="error">Email is required.</div>
             </div>
 
             <div class="form-group">
                 <label><strong>Phone Number</strong></label>
-                <input type="tel" placeholder="Enter your phone number" [(ngModel)]="phone" name="phone" required #phoneInput="ngModel" />
+                <input type="tel" placeholder="Enter your phone number" [(ngModel)]="phone" name="phone" required
+                    #phoneInput="ngModel" />
                 <div *ngIf="phoneInput.invalid && phoneInput.touched" class="error">Phone number is required.</div>
             </div>
 
             <div class="form-group">
                 <label><strong>Password</strong></label>
-                <input type="password" placeholder="Enter your password" [(ngModel)]="password" name="password" required #passwordInput="ngModel" />
+                <input type="password" placeholder="Enter your password" [(ngModel)]="password" name="password" required
+                    #passwordInput="ngModel" />
                 <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error">Password is required.</div>
             </div>
 
             <div class="form-group">
                 <label><strong>Confirm Password</strong></label>
-                <input type="password" placeholder="Confirm your password" [(ngModel)]="confirmPassword" name="confirmPassword" required #confirmPasswordInput="ngModel" />
-                <div *ngIf="confirmPasswordInput.invalid && confirmPasswordInput.touched" class="error">Confirm password is required.</div>
+                <input type="password" placeholder="Confirm your password" [(ngModel)]="confirmPassword"
+                    name="confirmPassword" required #confirmPasswordInput="ngModel" />
+                <div *ngIf="confirmPasswordInput.invalid && confirmPasswordInput.touched" class="error">Confirm password
+                    is required.</div>
                 <div *ngIf="passwordMismatch" class="error">Passwords do not match.</div>
             </div>
 
@@ -52,7 +49,3 @@
         <p class="switch-text">Already have an account? <a routerLink="/login" class="switch-link">Login</a></p>
     </div>
 </div>
-
-</body>
-</html>
-
