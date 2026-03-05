@@ -62,3 +62,21 @@ input {
 .login-btn:hover {
     background-color: var(--primary-dark);
 }
+
+.switch-text {
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--text-light);
+}
+
+.switch-link {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.error {
+    color: red;
+    font-size: 12px;
+    margin-top: 4px;
+}

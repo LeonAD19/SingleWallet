@@ -10,23 +10,28 @@
 
 </head>
 <body>
-
-    <div class="login-container">
+<div class="login-container">
     <div class="login-box">
         <h1>Single Wallet</h1>
         <p>Sign in to your account</p>
 
-        <div class="form-group">
-            <label><strong>Email</strong></label>
-            <input type="email" placeholder="Enter your email" />
-        </div>
+        <form #loginForm="ngForm" (ngSubmit)="onLogin()">
+            <div class="form-group">
+                <label><strong>Email</strong></label>
+                <input type="email" placeholder="Enter your email" [(ngModel)]="email" name="email" required #emailInput="ngModel" />
+                <div *ngIf="emailInput.invalid && emailInput.touched" class="error">Email is required.</div>
+            </div>
 
-        <div class="form-group">
-            <label><strong>Password</strong></label>
-            <input type="password" placeholder="Enter your password" />
-        </div>
+            <div class="form-group">
+                <label><strong>Password</strong></label>
+                <input type="password" placeholder="Enter your password" [(ngModel)]="password" name="password" required #passwordInput="ngModel" />
+                <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error">Password is required.</div>
+            </div>
 
-        <button class="login-btn">Login</button>
+            <button type="submit" class="login-btn" [disabled]="loginForm.invalid">Login</button>
+        </form>
+
+        <p class="switch-text">Don't have an account? <a routerLink="/register" class="switch-link">Sign up</a></p>
     </div>
 </div>
 
