@@ -47,6 +47,13 @@ input {
     color: var(--text-light);
 }
 
+.error-msg {
+    color: #e53935;
+    font-size: 13px;
+    margin-bottom: 8px;
+    text-align: center;
+}
+
 .login-btn {
     width: 100%;
     padding: 12px;

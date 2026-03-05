@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../services/auth';
 
 @Component({
   selector: 'app-login',
@@ -13,14 +14,19 @@ import { CommonModule } from '@angular/common';
 export class LoginComponent {
   email = '';
   password = '';
+  errorMessage = '';
 
-  constructor(private router: Router) {}
+  constructor(private router: Router, private authService: AuthService) {}
 
   onLogin() {
     // Implement your login logic here, e.g., call an authentication service
     // For demonstration, we'll just navigate to the dashboard
-    console.log('Login attempt:', this.email);
-    this.router.navigate(['/dashboard']);
+    const success = this.authService.login(this.email, this.password);
+    if (success) {
+      this.router.navigate(['/dashboard']);
+    } else {
+      this.errorMessage = 'Invalid email or password.';
+    }
   }
 
 }
