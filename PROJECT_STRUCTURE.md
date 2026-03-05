@@ -26,13 +26,19 @@ SingleWallet/
 │   │   └── images/
 │   └── application.properties
 │
-├── frontend/               # Modern frontend (React/Vue/Angular) (Team Member 3 & 4)
+├── frontend/               # Angular frontend (Team Member 3 & 4)
 │   ├── src/
-│   │   ├── components/     # Reusable UI components
-│   │   ├── pages/          # Page-level components
-│   │   ├── services/       # API interaction services
-│   │   └── utils/          # Utility functions
-│   └── public/             # Public assets
+│   │   ├── app/
+│   │   │   ├── components/ # Reusable UI components
+│   │   │   ├── pages/      # Route-level pages
+│   │   │   ├── guards/     # Route protection logic
+│   │   │   ├── services/   # API interaction services
+│   │   │   └── app.routes.ts
+│   │   ├── main.ts
+│   │   └── styles.css
+│   ├── public/             # Public assets
+│   ├── angular.json
+│   └── package.json
 │
 └── pom.xml                 # Maven dependencies
 ```
@@ -51,10 +57,10 @@ SingleWallet/
 - **db/migration/** - Create database schemas
 
 ### Team Member 3 & 4: Frontend
-- **frontend/src/components/** - Build UI components
-- **frontend/src/pages/** - Create application pages
-- **frontend/src/services/** - Connect to backend APIs
-- **frontend/src/utils/** - Shared utilities
+- **frontend/src/app/components/** - Build reusable UI components
+- **frontend/src/app/pages/** - Create application pages/routes
+- **frontend/src/app/guards/** - Protect authenticated routes
+- **frontend/src/app/services/** - Connect to backend APIs
 
 ## 🔄 Typical Development Flow
 
@@ -71,9 +77,9 @@ SingleWallet/
    - Create controller in `controller/`
 
 4. **Build Frontend** (Members 3 & 4)
-   - Create service to call API in `frontend/src/services/`
-   - Create components in `frontend/src/components/`
-   - Create pages in `frontend/src/pages/`
+   - Create service to call API in `frontend/src/app/services/`
+   - Create components in `frontend/src/app/components/`
+   - Create pages in `frontend/src/app/pages/`
 
 ## 📝 Best Practices
 
@@ -96,7 +102,7 @@ SingleWallet/
    - Server port
    - Application settings
 
-3. Initialize frontend:
-   - Run `npx create-react-app .` in frontend/ folder
-   - Or `npm init vue@latest` for Vue
-   - Or `ng new .` for Angular
+3. Run frontend locally:
+   - `cd frontend`
+   - `npm install`
+   - `ng serve` (or `npx ng serve` if `ng` is not available globally)

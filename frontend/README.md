@@ -32,6 +32,14 @@ npm install
 ng serve
 ```
 
+If `ng serve` fails with a message like "ng is not recognized", run:
+
+```bash
+npx ng serve
+```
+
+`ng` uses a globally installed Angular CLI from your system `PATH`, while `npx ng` uses the local CLI in this project (`frontend/node_modules`). If needed, fix your `PATH` or keep using `npx`.
+
 The app will be running at `http://localhost:4200`.  
 Make sure the Spring Boot backend is also running at `http://localhost:8080`.
 
@@ -41,27 +49,42 @@ Make sure the Spring Boot backend is also running at `http://localhost:8080`.
 
 ```
 frontend/
+├── angular.json
+├── package.json
+├── proxy.conf.json
+├── public/
 └── src/
-    └── app/
-        ├── components/         # Reusable UI pieces used across multiple pages
-        │   └── navbar/         # Top navigation bar
-        │
-        ├── guards/             # Route guards (protect pages that require login)
-        │   └── auth.guard.ts   # Redirects to login if user is not authenticated
-        │
-        ├── pages/              # Full page components (one per route)
-        │   ├── login/          # Login screen - entry point of the app
-        │   ├── dashboard/      # Main dashboard after logging in
-        │   └── accounts/       # View and manage connected bank accounts
-        │
-        ├── services/           # Handles all API calls to the backend
-        │   ├── auth.service.ts     # Login, logout, token management
-        │   └── accounts.service.ts # Fetching and managing bank accounts
-        │
-        ├── app.routes.ts       # All route definitions live here
-        ├── app.config.ts       # App-wide configuration (router, HTTP client)
-        ├── app.html            # Root template - just contains <router-outlet />
-        └── app.ts              # Root component
+  ├── index.html
+  ├── main.ts
+  ├── styles.css
+  └── app/
+    ├── app.config.ts
+    ├── app.css
+    ├── app.html
+    ├── app.routes.ts
+    ├── app.spec.ts
+    ├── app.ts
+    ├── components/
+    │   └── navbar/
+    │       ├── navbar.css
+    │       ├── navbar.html
+    │       ├── navbar.spec.ts
+    │       └── navbar.ts
+    ├── guards/
+    │   ├── auth-guard.spec.ts
+    │   └── auth-guard.ts
+    ├── pages/
+    │   ├── accounts/
+    │   ├── dashboard/
+    │   ├── login/
+    │   ├── register/
+    │   ├── transactions/
+    │   └── transfers/
+    └── services/
+      ├── accounts.spec.ts
+      ├── accounts.ts
+      ├── auth.spec.ts
+      └── auth.ts
 ```
 
 ---
@@ -72,8 +95,11 @@ frontend/
 |---|---|---|
 | `/` | Redirects to `/login` | No |
 | `/login` | LoginComponent | No |
-| `/dashboard` | DashboardComponent | Yes (requires login) |
-| `/accounts` | AccountsComponent | Yes (requires login) |
+| `/register` | RegisterComponent | No |
+| `/dashboard` | DashboardComponent (child of NavbarComponent) | Yes (requires login) |
+| `/accounts` | AccountsComponent (child of NavbarComponent) | Yes (requires login) |
+| `/transactions` | TransactionsComponent (child of NavbarComponent) | Yes (requires login) |
+| `/transfer` | TransferComponent (child of NavbarComponent) | Yes (requires login) |
 
 Protected routes use `authGuard` - if a user tries to visit `/dashboard` without being logged in, they get redirected to `/login` automatically.
 
@@ -233,8 +259,8 @@ Keeping names consistent makes it easier for the whole team to read each other's
 |---|---|---|
 | Component files | kebab-case | `bank-card.ts` |
 | Component classes | PascalCase | `BankCardComponent` |
-| Service files | kebab-case | `auth.service.ts` |
-| Service classes | PascalCase + Service | `AuthService` |
+| Service files | kebab-case | `auth.ts` |
+| Service classes | PascalCase | `Auth` |
 | Variables & functions | camelCase | `getUserBalance()` |
 | CSS classes | kebab-case | `.account-card` |
 | Route paths | kebab-case | `/bank-accounts` |

@@ -10,6 +10,14 @@ To start a local development server, run:
 ng serve
 ```
 
+If `ng serve` does not work (for example, "ng is not recognized"), run:
+
+```bash
+npx ng serve
+```
+
+`ng` uses a global Angular CLI from your `PATH`, while `npx ng` uses the project-local CLI from `node_modules`.
+
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
 ## Code scaffolding
