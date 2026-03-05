@@ -19,7 +19,9 @@
                 <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error">Password is required.</div>
             </div>
 
-            <button type="submit" class="login-btn" [disabled]="loginForm.invalid">Login</button>
+            <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
+            <button class="login-btn" (click)="onLogin()">Login</button>
+
         </form>
 
         <p class="switch-text">Don't have an account? <a routerLink="/register" class="switch-link">Sign up</a></p>
