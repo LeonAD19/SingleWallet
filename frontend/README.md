@@ -114,13 +114,15 @@ All global styles live in `src/styles.css`. This includes:
 
 ```css
 :root {
-  --primary: #1a73e8;
-  --primary-dark: #1558b0;
-  --background: #f0f4f8;
-  --white: #ffffff;
-  --text: #333333;
-  --text-light: #666666;
-  --border: #dddddd;
+    --primary: #4ca771;
+    --primary-dark: #013237;
+    --background: #c0e6ba;
+    --white: #ffffff;
+    --text: #333333;
+    --text-light: #666666;
+    --border: #dddddd;
+    --login-text: #222223;
+    --login-text-light: #c0e6ba;
 }
 ```
 
