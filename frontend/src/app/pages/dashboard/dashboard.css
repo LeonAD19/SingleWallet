@@ -1,0 +1,105 @@
+.dashboard-layout {
+    display: flex;
+    height: 100vh;
+    background-color: var(--background);
+}
+
+.main-content {
+    flex: 1;
+    padding: 36px 40px;
+}
+
+h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--login-text);
+    margin: 0 0 4px;
+}
+
+.subtitle {
+    font-size: 14px;
+    color: var(--text-light);
+    margin: 0 0 28px;
+}
+
+/* cards */
+.balance-card {
+    background: var(--primary-dark);
+    color: var(--white);
+    padding: 28px 32px;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    width: 280px;
+    margin-bottom: 28px;
+}
+
+.balance-label {
+    font-size: 12px;
+    opacity: 0.8;
+    /* color: var(--text-light); */
+    text-transform: uppercase;
+    margin: 0 0 9px;
+    letter-spacing: 0.5px;
+}
+
+.balance-amount {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 0;
+}
+
+.balance-meta {
+    font-size: 13px;
+    opacity: 0.6;
+    margin: 5px 0 0;
+}
+
+/* section */
+.section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--login-text);
+    margin: 0 0 14px;
+}
+
+.actions-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.action-btn {
+    flex: 1;
+    padding: 12px;
+    background-color: var(--primary);
+    font-weight: 600;
+    color: var(--white);
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transition: background 0.2s, transform 0.15s;
+}
+
+.action-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+    color: white;
+}
+
+/* columns for linked accounts & recent transact.*/
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.card {
+    background: var(--white);
+    color: var(--primary-dark);
+    padding: 12px;
+    border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
