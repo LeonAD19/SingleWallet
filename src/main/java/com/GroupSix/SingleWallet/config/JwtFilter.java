@@ -1,3 +1,9 @@
+/*  Author: Leon Altamirano
+    Date: 2024-06-01
+    Description: This class defines a custom filter for validating JWT tokens in incoming HTTP requests.
+    The JwtFilter extends OncePerRequestFilter, which ensures that the filter is executed once per request. 
+    The filter checks for the presence of an Authorization header, validates the JWT token using the JwtService,
+ */
 package com.GroupSix.SingleWallet.config;
 
 import java.io.IOException;
@@ -38,18 +44,21 @@ public class JwtFilter extends OncePerRequestFilter {
 
                     // Extract the token
                     String token = authHeader.substring(7);
-
-                    // Validate the token and extract the email (or username) from it
-                    String email = jwtService.validateToken(token);
                     
-                    // If the token is valid and we got an email, tell spring security that the user is authenticated
-                    if (email != null) {
-                        UsernamePasswordAuthenticationToken auth =
-                    new UsernamePasswordAuthenticationToken(email, null, new ArrayList<>());
-                    
-                    // Set the authentication in the security context so that Spring Security knows the user is authenticated
-                    SecurityContextHolder.getContext().setAuthentication(auth);
-
+                     try {
+                        // Validate the token and extract the email (or username) from it
+                        String email = jwtService.validateToken(token);
+                        
+                        // If the token is valid and we got an email, tell spring security that the user is authenticated
+                        if (email != null) {
+                            UsernamePasswordAuthenticationToken auth =
+                                new UsernamePasswordAuthenticationToken(email, null, new ArrayList<>());
+                            
+                            // Set the authentication in the security context so that Spring Security knows the user is authenticated
+                            SecurityContextHolder.getContext().setAuthentication(auth);
+                        }
+                    } catch (Exception e) {
+                        // Token is invalid or expired — continue as unauthenticated (Spring Security will return 401/403)
                     }
                 }
 

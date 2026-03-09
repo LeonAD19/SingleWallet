@@ -1,8 +1,10 @@
+/* Author: Leon Altamirano
+   Date: 2024-06-01
+   Description: This class configures the security settings for the application, including JWT filter integration.
+*/
 package com.GroupSix.SingleWallet.config;
 
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,12 +29,6 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-    
-    // Bean for authentication manager, which is used to authenticate user credentials
-    @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-        return config.getAuthenticationManager();
     }
 
     // Bean for configuring the security filter chain, which defines how HTTP requests are secured
