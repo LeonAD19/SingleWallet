@@ -1,5 +1,5 @@
 /* Author: Leon Altamirano
-   Date: 2024-06-01
+   Date: 3/9/2026
    Description: This class configures the security settings for the application, including JWT filter integration.
 */
 package com.GroupSix.SingleWallet.config;
@@ -38,7 +38,7 @@ public class SecurityConfig {
             // Disable CSRF protection since we're using JWTs for stateless authentication
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                // Allow unauthenticated access to any endpoint
+                // /auth/register and /auth/login are public
                 .requestMatchers("/auth/**").permitAll()
                 // Require authentication for JWT
                 .anyRequest().authenticated()

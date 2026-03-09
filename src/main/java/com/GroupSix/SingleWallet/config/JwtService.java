@@ -1,6 +1,6 @@
 /*
    Author: Leon Altamirano
-   Date: 2024-06-01
+   Date: 3/9/2026
    Description: This class handles all JWT creation and validation for the application.
  */
 package com.GroupSix.SingleWallet.config;

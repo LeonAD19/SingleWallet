@@ -1,5 +1,5 @@
 /*  Author: Leon Altamirano
-    Date: 2024-06-01
+    Date: 3/9/2026
     Description: This class defines a custom filter for validating JWT tokens in incoming HTTP requests.
     The JwtFilter extends OncePerRequestFilter, which ensures that the filter is executed once per request. 
     The filter checks for the presence of an Authorization header, validates the JWT token using the JwtService,
