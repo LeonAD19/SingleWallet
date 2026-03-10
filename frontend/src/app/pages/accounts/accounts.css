@@ -66,3 +66,25 @@ h1 {
     color: var(--primary);
     white-space: nowrap;
 }
+
+.link-account-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: var(--white);
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.link-account-btn:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+}
+
+.link-account-btn:active {
+    background: var(--primary-dark);
+}
