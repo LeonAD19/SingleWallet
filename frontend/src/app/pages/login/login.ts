@@ -15,6 +15,7 @@ export class LoginComponent {
   email = '';
   password = '';
   errorMessage = '';
+  showPassword = false;
 
   constructor(private router: Router, private authService: AuthService) {}
 
@@ -27,6 +28,10 @@ export class LoginComponent {
     } else {
       this.errorMessage = 'Invalid email or password.';
     }
+  }
+
+  togglePasswordVisibility() {
+    this.showPassword = !this.showPassword;
   }
 
 }
