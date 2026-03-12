@@ -22,57 +22,47 @@ public class User {
     private Long id; //Long containing the unique identifier of the user
 
     @Column(nullable = false, unique = true)
-    private String username; //String containing the username of the user
-
-    @Column(unique = true, nullable = false)
-    private String email; //String containing the email of the user
+    private String username;
 
     @Column(nullable = false)
-    private String password; //BCrypt-hashed password
+    private String fullName;
+
+    @Column(unique = true, nullable = false)
+    private String email;
+
+    @Column(nullable = false)
+    private String password;
+
+    @Column
+    private String phone;
 
     public User() {
 
     }
 
-    /* Constructor for User that takes username, email, and password as parameters, 
-    allowing for easy creation of User objects with these fields initialized
-    */
-    public User(String username, String email, String password) {
+    public User(String username, String fullName, String email, String password, String phone) {
         this.username = username;
+        this.fullName = fullName;
         this.email = email;
         this.password = password;
+        this.phone = phone;
     }
 
-    // Getters and setters for id, username, email, and password
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
 
-    public String getUsername() {
-        return username;
-    }
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
 
-    public void setUsername(String username) {
-        this.username = username;
-    }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 
-    public String getEmail() {
-        return email;
-    }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
 }

@@ -1,29 +1,62 @@
-<title>Login</title>
-<div class="login-container">
-    <div class="login-box">
-        <h1>Single Wallet</h1>
-        <p>Sign in to your account</p>
+<div class="login-page">
+    <div class="login-visual-panel">
+        <img src="images/login-image.png" alt="Bank illustration" class="login-image" />
+    </div>
 
-        <form #loginForm="ngForm" (ngSubmit)="onLogin()">
-            <div class="form-group">
-                <label><strong>Email</strong></label>
-                <input type="email" placeholder="Enter your email" [(ngModel)]="email" name="email" required
-                    #emailInput="ngModel" />
-                <div *ngIf="emailInput.invalid && emailInput.touched" class="error">Email is required.</div>
-            </div>
+    <div class="login-form-panel">
+        <div class="login-form-card">
+            <h1>Single Wallet</h1>
+            <p class="subtitle">Sign in to your account</p>
 
-            <div class="form-group">
-                <label><strong>Password</strong></label>
-                <input type="password" placeholder="Enter your password" [(ngModel)]="password" name="password" required
-                    #passwordInput="ngModel" />
-                <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error">Password is required.</div>
-            </div>
+            <form #loginForm="ngForm" (ngSubmit)="onLogin()" novalidate>
+                <div class="form-group">
+                    <label for="email"><strong>Username</strong></label>
+                    <input
+                        id="email"
+                        type="text"
+                        placeholder="Enter your username"
+                        [(ngModel)]="email"
+                        name="email"
+                        required
+                        #emailInput="ngModel"
+                    />
+                    <div *ngIf="emailInput.invalid && emailInput.touched" class="error">Username is required.</div>
+                </div>
 
-            <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
-            <button class="login-btn" (click)="onLogin()">Login</button>
+                <div class="form-group">
+                    <label for="password"><strong>Password</strong></label>
+                    <div class="password-field">
+                        <input
+                            id="password"
+                            [type]="showPassword ? 'text' : 'password'"
+                            placeholder="Enter your password"
+                            [(ngModel)]="password"
+                            name="password"
+                            required
+                            #passwordInput="ngModel"
+                        />
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            (click)="togglePasswordVisibility()"
+                            [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                        >
+                            <img
+                                [src]="showPassword ? 'icons/password/square-unlock-02.svg' : 'icons/password/square-lock-01.svg'"
+                                [alt]="showPassword ? 'Hide password' : 'Show password'"
+                            />
+                        </button>
+                    </div>
+                    <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error">Password is required.</div>
+                </div>
 
-        </form>
+                <button type="button" class="forgot-link">Forgot Password?</button>
 
-        <p class="switch-text">Don't have an account? <a routerLink="/register" class="switch-link">Sign up</a></p>
+                <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
+                <button type="submit" class="login-btn" [disabled]="loginForm.invalid">Login</button>
+            </form>
+
+            <p class="switch-text">Don't have an account? <a routerLink="/register" class="switch-link">Register now</a></p>
+        </div>
     </div>
 </div>

@@ -7,20 +7,24 @@
 
 package com.GroupSix.SingleWallet.dto;
 
-// RegisterRequestDto serves a DTO for registration requests.
 public class RegisterRequestDto {
     private String username;
+    private String fullName;
     private String email;
     private String password;
+    private String phone;
 
     public RegisterRequestDto() {}
 
-    // Getters and setters for email, username and password
     public void setUsername(String username) { this.username = username; }
-    public void setEmail(String email) { this.email = email; }              
-    public void setPassword(String password) { this.password = password; }  
+    public void setFullName(String fullName) { this.fullName = fullName; }
+    public void setEmail(String email) { this.email = email; }
+    public void setPassword(String password) { this.password = password; }
+    public void setPhone(String phone) { this.phone = phone; }
 
     public String getUsername() { return username; }
+    public String getFullName() { return fullName; }
     public String getEmail() { return email; }
     public String getPassword() { return password; }
+    public String getPhone() { return phone; }
 }
