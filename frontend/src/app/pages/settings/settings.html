@@ -1,0 +1,122 @@
+<div class="settings-page">
+
+    <!-- Verify Password Modal -->
+    <div class="modal-overlay" *ngIf="showVerifyModal" (click)="closeModal()">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+            <h2 class="modal-title">Verify your identity</h2>
+            <p class="modal-subtitle">Enter your current password to edit your information.</p>
+
+            <div class="form-group">
+                <label for="verifyPassword"><strong>Password</strong></label>
+                <div class="password-field">
+                    <input id="verifyPassword"
+                        [type]="showVerifyPassword ? 'text' : 'password'"
+                        placeholder="Enter your password"
+                        [(ngModel)]="verifyPassword"
+                        name="verifyPassword" />
+                    <button type="button" class="password-toggle" (click)="toggleVerifyPassword()">
+                        <img [src]="showVerifyPassword ? 'icons/password/square-unlock-02.svg' : 'icons/password/square-lock-01.svg'"
+                            [alt]="showVerifyPassword ? 'Hide' : 'Show'" />
+                    </button>
+                </div>
+                <p class="error" *ngIf="verifyError">{{ verifyError }}</p>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-secondary" (click)="closeModal()">Cancel</button>
+                <button class="btn-primary" (click)="verifyAndUnlock()" [disabled]="!verifyPassword">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1>Settings</h1>
+        <p class="subtitle">Manage your account information.</p>
+    </div>
+
+    <!-- Locked state -->
+    <div class="locked-banner" *ngIf="!isVerified">
+        <div class="lock-info">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>Your information is locked. Verify your password to make changes.</span>
+        </div>
+        <button class="btn-primary" (click)="openSettings()">Unlock &amp; Edit</button>
+    </div>
+
+    <!-- Settings Form -->
+    <div class="settings-card" [class.locked]="!isVerified">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="fullName"><strong>Full Name</strong></label>
+                <input id="fullName" type="text" placeholder="Your full name"
+                    [(ngModel)]="fullName" name="fullName" [disabled]="!isVerified" />
+            </div>
+            <div class="form-group">
+                <label for="username"><strong>Username</strong></label>
+                <input id="username" type="text" [value]="username"
+                    name="username" disabled class="input-disabled" />
+                <p class="field-note">Username cannot be changed.</p>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="email"><strong>Email</strong></label>
+                <input id="email" type="email" placeholder="Your email"
+                    [(ngModel)]="email" name="email" [disabled]="!isVerified" />
+            </div>
+            <div class="form-group">
+                <label for="phone"><strong>Phone Number</strong></label>
+                <input id="phone" type="tel" placeholder="123-456-7890"
+                    [(ngModel)]="phone" name="phone" [disabled]="!isVerified" />
+            </div>
+        </div>
+
+        <hr class="divider" />
+
+        <p class="section-label">Change Password <span class="optional">(optional)</span></p>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="newPassword"><strong>New Password</strong></label>
+                <div class="password-field">
+                    <input id="newPassword"
+                        [type]="showNewPassword ? 'text' : 'password'"
+                        placeholder="Enter new password"
+                        [(ngModel)]="newPassword" name="newPassword"
+                        [disabled]="!isVerified" />
+                    <button type="button" class="password-toggle" (click)="toggleNewPassword()" *ngIf="isVerified">
+                        <img [src]="showNewPassword ? 'icons/password/square-unlock-02.svg' : 'icons/password/square-lock-01.svg'"
+                            [alt]="showNewPassword ? 'Hide' : 'Show'" />
+                    </button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="confirmNewPassword"><strong>Confirm New Password</strong></label>
+                <div class="password-field">
+                    <input id="confirmNewPassword"
+                        [type]="showConfirmNewPassword ? 'text' : 'password'"
+                        placeholder="Confirm new password"
+                        [(ngModel)]="confirmNewPassword" name="confirmNewPassword"
+                        [disabled]="!isVerified" />
+                    <button type="button" class="password-toggle" (click)="toggleConfirmNewPassword()" *ngIf="isVerified">
+                        <img [src]="showConfirmNewPassword ? 'icons/password/square-unlock-02.svg' : 'icons/password/square-lock-01.svg'"
+                            [alt]="showConfirmNewPassword ? 'Hide' : 'Show'" />
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p class="error-msg" *ngIf="saveError">{{ saveError }}</p>
+        <p class="success-msg" *ngIf="saveSuccess">Changes saved successfully!</p>
+
+        <div class="form-actions" *ngIf="isVerified">
+            <button class="btn-primary" (click)="saveChanges()">Save Changes</button>
+        </div>
+    </div>
+
+</div>
