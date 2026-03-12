@@ -36,7 +36,7 @@ public class AuthController {
     @PostMapping("/register") // Handles POST requests to /auth/register for user registration
     public ResponseEntity<String> register(@RequestBody RegisterRequestDto request) {
         try {
-            authService.register(request.getUsername(), request.getEmail(), request.getPassword());
+            authService.register(request.getUsername(), request.getFullName(), request.getEmail(), request.getPassword(), request.getPhone());
             return ResponseEntity.status(HttpStatus.CREATED).body("User registered successfully");
         } catch (RuntimeException e) {
             // AuthService throws RuntimeException for duplicate email or username
