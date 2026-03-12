@@ -6,12 +6,17 @@ package com.GroupSix.SingleWallet.config;
 
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.Arrays;
 
 @Configuration // Marks this class as a configuration class for Spring
 @EnableWebSecurity // Enables Spring Security
@@ -35,11 +40,28 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            // Enable CORS with the configuration defined below
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             // Disable CSRF protection since we're using JWTs for stateless authentication
             .csrf(csrf -> csrf.disable())
+            // Configure session management to be stateless (no server-side sessions)
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+            // Allow H2 console to be displayed in frames (required for H2 console UI)
+            .headers(headers -> headers
+                .frameOptions(frame -> frame.sameOrigin())
+            )
             .authorizeHttpRequests(auth -> auth
                 // /auth/register and /auth/login are public
                 .requestMatchers("/auth/**").permitAll()
+                // Mock bank APIs - open for development/testing (disable in production)
+                .requestMatchers("/api/wellsfargo/**").permitAll()
+                .requestMatchers("/api/chase/**").permitAll()
+                .requestMatchers("/api/bankofamerica/**").permitAll()
+                .requestMatchers("/api/wallet/**").permitAll()
+                // H2 Console for development
+                .requestMatchers("/h2-console/**").permitAll()
                 // Require authentication for JWT
                 .anyRequest().authenticated()
             );
@@ -49,5 +71,31 @@ public class SecurityConfig {
             http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    // Configure CORS to allow frontend requests from different origins
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        // Allow requests from Angular dev server and other local origins
+        configuration.setAllowedOrigins(Arrays.asList(
+            "http://localhost:4200",
+            "http://localhost:8080",
+            "http://127.0.0.1:4200",
+            "http://127.0.0.1:8080"
+        ));
+        // Allow all common HTTP methods
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
+        // Allow all headers (including Authorization for JWT)
+        configuration.setAllowedHeaders(Arrays.asList("*"));
+        // Allow credentials (cookies, authorization headers)
+        configuration.setAllowCredentials(true);
+        // Cache preflight response for 1 hour
+        configuration.setMaxAge(3600L);
+        
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // Apply this configuration to all endpoints
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 }
