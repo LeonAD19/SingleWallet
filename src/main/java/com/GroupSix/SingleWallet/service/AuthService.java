@@ -33,7 +33,7 @@ public class AuthService {
 
 // Method to handle user registration. It checks if the email or username is already in use, 
 // hashes the password, and saves the new user to the database.
-public void register(String username,String email, String password) { 
+public void register(String username, String fullName, String email, String password, String phone) {
     if (userRepository.existsByEmail(email)) {
         throw new RuntimeException("Email already in use");
         }
@@ -42,14 +42,14 @@ public void register(String username,String email, String password) {
         throw new RuntimeException("Username already in use");
         }
 
-    // Hash the password using the PasswordEncoder before saving it to the database    
     String hashedPassword = passwordEncoder.encode(password);
-    
-    // Create a new User object and set its fields, then saves it to the database
+
     User user = new User();
     user.setUsername(username);
+    user.setFullName(fullName);
     user.setEmail(email);
     user.setPassword(hashedPassword);
+    user.setPhone(phone);
     userRepository.save(user);
 
 }
