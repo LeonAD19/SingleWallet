@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../services/auth';
 
 @Component({
   selector: 'app-register',
@@ -12,16 +13,18 @@ import { CommonModule } from '@angular/common';
 })
 export class RegisterComponent {
   fullName = '';
+  username = '';
   email = '';
   phone = '';
   password = '';
   confirmPassword = '';
   passwordMismatch = false;
   errorMessage = '';
+  isLoading = false;
   showPassword = false;
   showConfirmPassword = false;
 
-  constructor(private router: Router) {}
+  constructor(private router: Router, private authService: AuthService) {}
 
   togglePassword() {
     this.showPassword = !this.showPassword;
@@ -33,13 +36,26 @@ export class RegisterComponent {
 
   onRegister() {
     this.passwordMismatch = false;
+    this.errorMessage = '';
+
     if (this.password !== this.confirmPassword) {
       this.passwordMismatch = true;
       return;
     }
-    // Implement registration logic here
-    console.log('Registration attempt:', this.fullName, this.email);
-    this.router.navigate(['/login']);
-  }
 
+    this.isLoading = true;
+    this.authService.register(this.username, this.fullName, this.email, this.password, this.phone).subscribe({
+      next: () => {
+        this.router.navigate(['/login']);
+      },
+      error: (err) => {
+        this.isLoading = false;
+        if (err.status === 409) {
+          this.errorMessage = err.error || 'An account with that email or username already exists.';
+        } else {
+          this.errorMessage = 'Registration failed. Please try again.';
+        }
+      }
+    });
+  }
 }

@@ -15,23 +15,32 @@ export class LoginComponent {
   email = '';
   password = '';
   errorMessage = '';
+  isLoading = false;
   showPassword = false;
 
   constructor(private router: Router, private authService: AuthService) {}
 
   onLogin() {
-    // Implement your login logic here, e.g., call an authentication service
-    // For demonstration, we'll just navigate to the dashboard
-    const success = this.authService.login(this.email, this.password);
-    if (success) {
-      this.router.navigate(['/dashboard']);
-    } else {
-      this.errorMessage = 'Invalid email or password.';
-    }
+    this.errorMessage = '';
+    this.isLoading = true;
+
+    this.authService.login(this.email, this.password).subscribe({
+      next: (token: string) => {
+        this.authService.saveSession(token, this.email);
+        this.router.navigate(['/dashboard']);
+      },
+      error: (err) => {
+        this.isLoading = false;
+        if (err.status === 401) {
+          this.errorMessage = 'Invalid email or password.';
+        } else {
+          this.errorMessage = 'Login failed. Please try again.';
+        }
+      }
+    });
   }
 
   togglePasswordVisibility() {
     this.showPassword = !this.showPassword;
   }
-
 }
