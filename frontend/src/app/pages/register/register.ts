@@ -17,8 +17,19 @@ export class RegisterComponent {
   password = '';
   confirmPassword = '';
   passwordMismatch = false;
+  errorMessage = '';
+  showPassword = false;
+  showConfirmPassword = false;
 
   constructor(private router: Router) {}
+
+  togglePassword() {
+    this.showPassword = !this.showPassword;
+  }
+
+  toggleConfirmPassword() {
+    this.showConfirmPassword = !this.showConfirmPassword;
+  }
 
   onRegister() {
     this.passwordMismatch = false;

@@ -1,51 +1,78 @@
-<title>Register</title>
+<div class="register-page">
+    <div class="register-visual-panel">
+        <img src="images/login-image.png" alt="Bank illustration" class="register-image" />
+    </div>
 
-<div class="login-container">
-    <div class="login-box">
-        <h1>Single Wallet</h1>
-        <p>Create your account</p>
+    <div class="register-form-panel">
+        <div class="register-form-card">
+            <h1>Single Wallet</h1>
+            <p class="subtitle">Create your account</p>
 
-        <form #registerForm="ngForm" (ngSubmit)="onRegister()">
-            <div class="form-group">
-                <label><strong>Full Name</strong></label>
-                <input type="text" placeholder="Enter your full name" [(ngModel)]="fullName" name="fullName" required
-                    #fullNameInput="ngModel" />
-                <div *ngIf="fullNameInput.invalid && fullNameInput.touched" class="error">Full name is required.</div>
-            </div>
+            <form #registerForm="ngForm" (ngSubmit)="onRegister()" novalidate>
 
-            <div class="form-group">
-                <label><strong>Email</strong></label>
-                <input type="email" placeholder="Enter your email" [(ngModel)]="email" name="email" required
-                    #emailInput="ngModel" />
-                <div *ngIf="emailInput.invalid && emailInput.touched" class="error">Email is required.</div>
-            </div>
+                <div class="form-group">
+                    <label for="fullName"><strong>Full Name</strong></label>
+                    <input id="fullName" type="text" placeholder="Enter your username" [(ngModel)]="fullName"
+                        name="fullName" required #fullNameInput="ngModel" />
+                    <div *ngIf="fullNameInput.invalid && fullNameInput.touched" class="error">Full name is required.
+                    </div>
+                </div>
 
-            <div class="form-group">
-                <label><strong>Phone Number</strong></label>
-                <input type="tel" placeholder="Enter your phone number" [(ngModel)]="phone" name="phone" required
-                    #phoneInput="ngModel" />
-                <div *ngIf="phoneInput.invalid && phoneInput.touched" class="error">Phone number is required.</div>
-            </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="email"><strong>Email</strong></label>
+                        <input id="email" type="email" placeholder="Enter your email" [(ngModel)]="email" name="email"
+                            required #emailInput="ngModel" />
+                        <div *ngIf="emailInput.invalid && emailInput.touched" class="error">Email is required.</div>
+                    </div>
 
-            <div class="form-group">
-                <label><strong>Password</strong></label>
-                <input type="password" placeholder="Enter your password" [(ngModel)]="password" name="password" required
-                    #passwordInput="ngModel" />
-                <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error">Password is required.</div>
-            </div>
+                    <div class="form-group">
+                        <label for="phone"><strong>Phone Number</strong></label>
+                        <input id="phone" type="tel" placeholder="123-456-7890" [(ngModel)]="phone" name="phone"
+                            required #phoneInput="ngModel" />
+                        <div *ngIf="phoneInput.invalid && phoneInput.touched" class="error">Phone number is required.
+                        </div>
+                    </div>
+                </div>
 
-            <div class="form-group">
-                <label><strong>Confirm Password</strong></label>
-                <input type="password" placeholder="Confirm your password" [(ngModel)]="confirmPassword"
-                    name="confirmPassword" required #confirmPasswordInput="ngModel" />
-                <div *ngIf="confirmPasswordInput.invalid && confirmPasswordInput.touched" class="error">Confirm password
-                    is required.</div>
-                <div *ngIf="passwordMismatch" class="error">Passwords do not match.</div>
-            </div>
+                <div class="form-group">
+                    <label for="password"><strong>Password</strong></label>
+                    <div class="password-field">
+                        <input id="password" [type]="showPassword ? 'text' : 'password'"
+                            placeholder="Enter your password" [(ngModel)]="password" name="password" required
+                            #passwordInput="ngModel" />
+                        <button type="button" class="password-toggle" (click)="togglePassword()"
+                            [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+                            <img [src]="showPassword ? 'icons/password/square-unlock-02.svg' : 'icons/password/square-lock-01.svg'"
+                                [alt]="showPassword ? 'Hide' : 'Show'" />
+                        </button>
+                    </div>
+                    <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error">Password is required.
+                    </div>
+                </div>
 
-            <button type="submit" class="login-btn" [disabled]="registerForm.invalid">Register</button>
-        </form>
+                <div class="form-group">
+                    <label for="confirmPassword"><strong>Confirm password</strong></label>
+                    <div class="password-field">
+                        <input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'"
+                            placeholder="Enter your password" [(ngModel)]="confirmPassword" name="confirmPassword"
+                            required #confirmPasswordInput="ngModel" />
+                        <button type="button" class="password-toggle" (click)="toggleConfirmPassword()"
+                            [attr.aria-label]="showConfirmPassword ? 'Hide password' : 'Show password'">
+                            <img [src]="showConfirmPassword ? 'icons/password/square-unlock-02.svg' : 'icons/password/square-lock-01.svg'"
+                                [alt]="showConfirmPassword ? 'Hide' : 'Show'" />
+                        </button>
+                    </div>
+                    <div *ngIf="confirmPasswordInput.invalid && confirmPasswordInput.touched" class="error">Confirm
+                        password is required.</div>
+                    <div *ngIf="passwordMismatch" class="error">Passwords do not match.</div>
+                </div>
 
-        <p class="switch-text">Already have an account? <a routerLink="/login" class="switch-link">Login</a></p>
+                <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
+                <button type="submit" class="register-btn" [disabled]="registerForm.invalid">Register</button>
+            </form>
+
+            <p class="switch-text">Already have an account? <a routerLink="/login" class="switch-link">Login</a></p>
+        </div>
     </div>
 </div>
