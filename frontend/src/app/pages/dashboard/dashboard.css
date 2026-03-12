@@ -1,4 +1,13 @@
-h1 {
+/* Page */
+.dashboard-page {
+    font-family: inherit;
+}
+
+.page-header {
+    margin-bottom: 28px;
+}
+
+.page-header h1 {
     font-size: 24px;
     font-weight: 700;
     color: var(--login-text);
@@ -8,115 +17,464 @@ h1 {
 .subtitle {
     font-size: 14px;
     color: var(--text-light);
-    margin: 0 0 28px;
-}
-
-/* cards */
-.balance-card {
-    background: var(--primary-dark);
-    color: var(--white);
-    padding: 28px 32px;
-    border-radius: 14px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    width: 280px;
-    margin-bottom: 28px;
-}
-
-.balance-label {
-    font-size: 12px;
-    opacity: 0.8;
-    /* color: var(--text-light); */
-    text-transform: uppercase;
-    margin: 0 0 9px;
-    letter-spacing: 0.5px;
-}
-
-.balance-amount {
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--primary);
     margin: 0;
 }
 
-.balance-meta {
-    font-size: 13px;
-    opacity: 0.6;
-    margin: 5px 0 0;
+/* 2×2 Grid */
+.card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr;
+    gap: 22px;
 }
 
-/* section */
-.section-title {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--login-text);
+/* Shared Card */
+.card {
+    background: var(--white);
+    border-radius: 18px;
+    padding: 24px 26px;
+    box-sizing: border-box;
+    box-shadow: 0 2px 12px rgba(0, 50, 30, 0.07);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.card-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
     margin: 0 0 14px;
 }
 
-.actions-row {
+/* Balance Card */
+.balance-card {
     display: flex;
-    gap: 12px;
-    margin-bottom: 28px;
+    flex-direction: column;
+}
+
+.balance-amount {
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    margin: 0 0 6px;
+}
+
+.balance-meta {
+    font-size: 12px;
+    color: var(--text-light);
+    margin: 0 0 22px;
+}
+
+.action-row {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
 }
 
 .action-btn {
     flex: 1;
-    padding: 12px;
-    background-color: var(--primary);
-    font-weight: 600;
-    color: var(--white);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 8px;
+    background: #f2f9f2;
     border: none;
-    border-radius: 10px;
-    font-size: 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--login-text);
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    transition: background 0.2s, transform 0.15s;
+    font-family: inherit;
+    transition: background 0.15s;
 }
 
 .action-btn:hover {
-    background: var(--primary-dark);
-    transform: translateY(-1px);
-    color: white;
+    background: #dff0df;
 }
 
-/* columns for linked accounts & recent transact.*/
-.two-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-}
-
-.card {
-    background: var(--white);
+.action-icon {
+    width: 22px;
+    height: 22px;
     color: var(--primary-dark);
-    padding: 12px;
-    border-radius: 14px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    flex-shrink: 0;
 }
 
-.account-item {
+/* Accounts / Debit Card */
+.accounts-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.accounts-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    flex: 1;
+}
+
+.debit-stack {
+    position: relative;
+    width: 210px;
+    height: 136px;
+    flex-shrink: 0;
+}
+
+.debit-card {
+    position: absolute;
+    width: 188px;
+    height: 116px;
+    border-radius: 16px;
+}
+
+.debit-back {
+    background: #9dd4cf;
+    top: 0;
+    right: 0;
+    border-radius: 16px;
+}
+
+.debit-front {
+    background: linear-gradient(135deg, #013237 0%, #1a7a82 100%);
+    bottom: 0;
+    left: 0;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.chip {
+    width: 32px;
+    height: auto;
+}
+
+.card-number {
+    font-size: 11px;
+    color: rgba(255,255,255,0.85);
+    letter-spacing: 2px;
+    margin: 0;
+}
+
+.card-brand {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--white);
+    text-align: right;
+    margin: 0;
+    font-style: italic;
+    letter-spacing: 1px;
+}
+
+.add-bank-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 88px;
+    height: 88px;
+    background: #eef7ee;
+    border: none;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--login-text);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+    flex-shrink: 0;
+}
+
+.add-bank-btn:hover {
+    background: #dff0df;
+}
+
+.add-icon {
+    font-size: 26px;
+    font-weight: 300;
+    color: var(--login-text);
+    line-height: 1;
+}
+
+/* Expenses Card */
+.expenses-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.bar-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: 12px;
+    flex: 1;
+    padding: 8px 0 0;
+}
+
+.bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+}
+
+.bar-value {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-light);
+    white-space: nowrap;
+}
+
+.bar-track {
+    width: 100%;
+    height: 120px;
+    background: #eef6ee;
+    border-radius: 8px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.bar-fill {
+    width: 100%;
+    background: var(--primary-dark);
+    border-radius: 8px;
+    transition: height 0.4s ease;
+    min-height: 6px;
+}
+
+.bar-month {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+/* Transactions Card */
+.txn-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.txn-item {
     display: flex;
     justify-content: space-between;
-    font-size: 14px;
-    color: var(--text);
-    padding:10px 0;
-    border-bottom: 1px solid var(--border);
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #eef4ee;
 }
 
-.account-item:last-child {
+.txn-item:last-child {
     border-bottom: none;
 }
 
-.transaction-item {
+.txn-left {
     display: flex;
-    justify-content: space-between;
-    font-size: 14px;
-    color: var(--text);
-    padding:10px 0;
-    border-bottom: 1px solid var(--border);
+    flex-direction: column;
+    gap: 3px;
 }
 
-.transaction-item:last-child {
-    border-bottom: none;
+.txn-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary-dark);
+}
+
+.txn-date {
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.txn-amount {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.txn-amount.credit {
+    color: var(--primary);
+}
+
+.txn-amount.debit {
+    color: #d94f4f;
+}
+
+/* Responsive: large screens */
+@media (min-width: 1280px) {
+    .page-header {
+        margin-bottom: 36px;
+    }
+
+    .page-header h1 {
+        font-size: 30px;
+    }
+
+    .subtitle {
+        font-size: 15px;
+    }
+
+    .card-grid {
+        gap: 28px;
+    }
+
+    .card {
+        padding: 30px 32px;
+    }
+
+    .card-label {
+        font-size: 13px;
+        margin-bottom: 18px;
+    }
+
+    /* Balance */
+    .balance-amount {
+        font-size: 44px;
+    }
+
+    .balance-meta {
+        font-size: 13px;
+        margin-bottom: 32px;
+    }
+
+    .action-btn {
+        padding: 14px 10px;
+        font-size: 13px;
+        border-radius: 14px;
+    }
+
+    .action-icon {
+        width: 26px;
+        height: 26px;
+    }
+
+    /* Accounts */
+    .accounts-body {
+        gap: 40px;
+        justify-content: center;
+    }
+
+    .debit-stack {
+        width: 268px;
+        height: 170px;
+    }
+
+    .debit-card {
+        width: 238px;
+        height: 148px;
+    }
+
+    .chip {
+        width: 38px;
+    }
+
+    .card-number {
+        font-size: 13px;
+        letter-spacing: 2.5px;
+    }
+
+    .card-brand {
+        font-size: 18px;
+    }
+
+    .add-bank-btn {
+        width: 100px;
+        height: 100px;
+        font-size: 14px;
+        border-radius: 18px;
+    }
+
+    .add-icon {
+        font-size: 30px;
+    }
+
+    /* Expenses */
+    .bar-track {
+        height: 150px;
+    }
+
+    .bar-value {
+        font-size: 12px;
+    }
+
+    /* Transactions */
+    .txn-item {
+        padding: 16px 0;
+    }
+
+    .txn-name {
+        font-size: 15px;
+    }
+
+    .txn-date {
+        font-size: 13px;
+    }
+
+    .txn-amount {
+        font-size: 16px;
+    }
+}
+
+@media (min-width: 1600px) {
+    .page-header h1 {
+        font-size: 34px;
+    }
+
+    .card {
+        padding: 36px 38px;
+    }
+
+    .card-grid {
+        gap: 32px;
+    }
+
+    .balance-amount {
+        font-size: 52px;
+    }
+
+    .debit-stack {
+        width: 320px;
+        height: 200px;
+    }
+
+    .debit-card {
+        width: 280px;
+        height: 174px;
+    }
+
+    .chip {
+        width: 44px;
+    }
+
+    .card-number {
+        font-size: 14px;
+    }
+
+    .card-brand {
+        font-size: 20px;
+    }
+
+    .add-bank-btn {
+        width: 114px;
+        height: 114px;
+        font-size: 15px;
+    }
+
+    .add-icon {
+        font-size: 34px;
+    }
+}
+
+/* Responsive: small screens */
+@media (max-width: 768px) {
+    .card-grid {
+        grid-template-columns: 1fr;
+        grid-auto-rows: auto;
+    }
 }
 
 .income {

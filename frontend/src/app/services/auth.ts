@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
 
 const MOCK_USERS = [
-  { email: 'nath@singlewallet.com', password: 'test123' },
+  { email: 'nathaly@singlewallet.com', password: 'test123' },
   { email: 'jose@singlewallet.com', password: 'test123' },
-  { email: 'leon@singlewallet.com', password: 'test1234' },
-  { email: 'jacob@singlewallet.com', password: 'test1234' },
+  { email: 'leon@singlewallet.com', password: 'test123' },
+  { email: 'jacob@singlewallet.com', password: 'test123' },
 ];
 @Injectable({
   providedIn: 'root'
