@@ -12,7 +12,7 @@ import { AuthService } from '../../services/auth';
   styleUrl: './login.css',
 })
 export class LoginComponent {
-  email = '';
+  username = '';
   password = '';
   errorMessage = '';
   isLoading = false;
@@ -24,15 +24,15 @@ export class LoginComponent {
     this.errorMessage = '';
     this.isLoading = true;
 
-    this.authService.login(this.email, this.password).subscribe({
+    this.authService.login(this.username, this.password).subscribe({
       next: (token: string) => {
-        this.authService.saveSession(token, this.email);
+        this.authService.saveSession(token, this.username);
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {
         this.isLoading = false;
         if (err.status === 401) {
-          this.errorMessage = 'Invalid email or password.';
+          this.errorMessage = 'Invalid username or password.';
         } else {
           this.errorMessage = 'Login failed. Please try again.';
         }

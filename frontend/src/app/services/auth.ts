@@ -20,13 +20,13 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/register`, { username, fullName, email, password, phone }, { responseType: 'text' });
   }
 
-  login(email: string, password: string): Observable<string> {
-    const normalizedEmail = email.trim().toLowerCase();
+  login(username: string, password: string): Observable<string> {
+    const normalizedUsername = username.trim().toLowerCase();
 
-    return this.http.post(`${this.apiUrl}/login`, { email, password }, { responseType: 'text' }).pipe(
+    return this.http.post(`${this.apiUrl}/login`, { username, password }, { responseType: 'text' }).pipe(
       catchError((error) => {
-        if (this.canUseMockLogin(error) && this.isValidMockUser(normalizedEmail, password)) {
-          return of(this.buildMockToken(normalizedEmail));
+        if (this.canUseMockLogin(error) && this.isValidMockUser(normalizedUsername, password)) {
+          return of(this.buildMockToken(normalizedUsername));
         }
 
         return throwError(() => error);
@@ -38,13 +38,13 @@ export class AuthService {
     return error?.status === 0 || error?.status === 404 || error?.status >= 500;
   }
 
-  private isValidMockUser(email: string, password: string): boolean {
-    const expectedPassword = this.mockUsers.get(email);
+  private isValidMockUser(username: string, password: string): boolean {
+    const expectedPassword = this.mockUsers.get(username);
     return expectedPassword !== undefined && password === expectedPassword;
   }
 
-  private buildMockToken(email: string): string {
-    return `mock-token-${email}`;
+  private buildMockToken(username: string): string {
+    return `mock-token-${username}`;
   }
 
   saveSession(token: string, email: string) {
