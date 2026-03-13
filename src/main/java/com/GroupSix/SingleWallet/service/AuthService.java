@@ -54,7 +54,7 @@ public void register(String username, String fullName, String email, String pass
 
 }
 
-/*Method to handle user login. It retrieves the user by email.
+/*Method to handle user login. It retrieves the user by username.
 Checks if the provided password matches the stored hashed password, and if valid
 generates and returns a JWT token for the user.
 */
