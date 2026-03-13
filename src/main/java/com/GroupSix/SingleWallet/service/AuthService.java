@@ -58,15 +58,15 @@ public void register(String username, String fullName, String email, String pass
 Checks if the provided password matches the stored hashed password, and if valid
 generates and returns a JWT token for the user.
 */
-public String login(String email, String password) {
+public String login(String username, String password) {
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new RuntimeException("Invalid credentials");
         }
-        return jwtService.generateToken(email);
+        return jwtService.generateToken(user.getEmail());
     }
 
 }
