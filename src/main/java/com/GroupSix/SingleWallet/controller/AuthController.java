@@ -47,7 +47,7 @@ public class AuthController {
     @PostMapping("/login") // Handles POST requests to /auth/login for user login
     public ResponseEntity<String> login(@RequestBody LoginRequestDto request) {
         try {
-            String token = authService.login(request.getEmail(), request.getPassword());
+            String token = authService.login(request.getUsername(), request.getPassword());
             return ResponseEntity.ok(token);
         } catch (RuntimeException e) {
             // AuthService throws RuntimeException for user not found or wrong password
