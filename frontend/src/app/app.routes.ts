@@ -5,6 +5,7 @@ import { DashboardComponent } from './pages/dashboard/dashboard';
 import { AccountsComponent } from './pages/accounts/accounts';
 import { TransactionsComponent } from './pages/transactions/transactions';
 import { TransferComponent } from './pages/transfers/transfers';
+import { RecurringComponent } from './pages/recurring/recurring';
 import { SettingsComponent } from './pages/settings/settings';
 import { NavbarComponent } from './components/navbar/navbar';
 import { authGuard } from './guards/auth-guard';
@@ -22,6 +23,7 @@ export const routes: Routes = [
             { path: 'accounts', component: AccountsComponent},
             { path: 'transactions', component: TransactionsComponent},
             { path: 'transfer', component: TransferComponent},
+            { path: 'recurring', component: RecurringComponent},
             { path: 'settings', component: SettingsComponent},
         ]
     }
