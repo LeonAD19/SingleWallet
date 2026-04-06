@@ -6,7 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:once": "ng test --watch=false",
+    "test:story5": "ng test --watch=false --include src/story-tests/story5/register-story5.spec.ts",
+    "test:stories": "ng test --watch=false --include src/story-tests/**/*.spec.ts"
   },
   "prettier": {
     "printWidth": 100,
