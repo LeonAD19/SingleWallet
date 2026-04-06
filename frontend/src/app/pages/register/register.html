@@ -1,4 +1,11 @@
 <div class="register-page">
+    <div class="success-popup-overlay" *ngIf="showSuccessPopup">
+        <div class="success-popup" role="alert" aria-live="assertive">
+            <h2>Registration Successful</h2>
+            <p>{{ successMessage }}</p>
+        </div>
+    </div>
+
     <div class="register-visual-panel">
         <img src="images/login-image.png" alt="Bank illustration" class="register-image" />
     </div>
