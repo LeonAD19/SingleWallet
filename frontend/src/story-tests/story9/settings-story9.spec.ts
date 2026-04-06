@@ -77,6 +77,9 @@ describe('Story 9 - Settings profile management', () => {
             phone: '222-333-4444'
         }));
 
+        component.askSaveOrDiscard();
+        expect(component.showSaveDecisionModal).toBe(true);
+
         component.saveChanges();
 
         expect(updateProfileMock).toHaveBeenCalledWith('jose', {
@@ -88,17 +91,44 @@ describe('Story 9 - Settings profile management', () => {
         expect(component.username).toBe('jose');
         expect(component.saveSuccess).toBe(true);
         expect(component.saveError).toBe('');
+        expect(component.showSaveDecisionModal).toBe(false);
     });
 
     it('should block save when new passwords do not match', () => {
         component.isVerified = true;
+        component.fullName = 'Jose Updated';
         component.newPassword = 'abc123';
         component.confirmNewPassword = 'zzz999';
+
+        component.askSaveOrDiscard();
+        expect(component.showSaveDecisionModal).toBe(true);
 
         component.saveChanges();
 
         expect(updateProfileMock).not.toHaveBeenCalled();
         expect(component.saveError).toBe('New passwords do not match.');
+    });
+
+    it('should discard unsaved changes and restore profile values', () => {
+        component.isVerified = true;
+        component.fullName = 'Changed Name';
+        component.email = 'changed@example.com';
+        component.phone = '999-999-9999';
+        component.newPassword = 'abc123';
+        component.confirmNewPassword = 'abc123';
+
+        component.askSaveOrDiscard();
+        expect(component.showSaveDecisionModal).toBe(true);
+
+        component.discardChanges();
+
+        expect(component.showSaveDecisionModal).toBe(false);
+        expect(component.fullName).toBe('Jose Alvarez');
+        expect(component.email).toBe('jose@example.com');
+        expect(component.phone).toBe('111-111-1111');
+        expect(component.newPassword).toBe('');
+        expect(component.confirmNewPassword).toBe('');
+        expect(updateProfileMock).not.toHaveBeenCalled();
     });
 
     it('should show verify error for incorrect password', () => {

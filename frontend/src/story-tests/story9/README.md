@@ -16,6 +16,7 @@ npm run test:story9
 ## Coverage
 - Loads user profile data on settings page
 - Verifies password before unlocking profile edits
+- Prompts user to save or discard when unsaved edits are detected
 - Updates full name, email, and phone successfully
 - Keeps username unchanged (read-only)
 - Blocks save when new passwords do not match
