@@ -2,11 +2,26 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, of, throwError } from 'rxjs';
 
+export interface UserProfile {
+  username: string;
+  fullName: string;
+  email: string;
+  phone: string;
+}
+
+export interface UpdateProfilePayload {
+  fullName: string;
+  email: string;
+  phone: string;
+  newPassword?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private apiUrl = '/api/auth';
+  private readonly profileStoragePrefix = 'userProfile:';
   private readonly mockUsers = new Map<string, string>([
     ['jose', 'test123'],
     ['leon', 'test123'],
@@ -45,6 +60,41 @@ export class AuthService {
 
   private buildMockToken(username: string): string {
     return `mock-token-${username}`;
+  }
+
+  getProfile(username: string): Observable<UserProfile> {
+    const normalizedUsername = username.trim().toLowerCase();
+    const stored = localStorage.getItem(`${this.profileStoragePrefix}${normalizedUsername}`);
+
+    if (stored) {
+      return of(JSON.parse(stored) as UserProfile);
+    }
+
+    const fallbackProfile: UserProfile = {
+      username: normalizedUsername,
+      fullName: '',
+      email: `${normalizedUsername}@example.com`,
+      phone: ''
+    };
+    return of(fallbackProfile);
+  }
+
+  updateProfile(username: string, payload: UpdateProfilePayload): Observable<UserProfile> {
+    const normalizedUsername = username.trim().toLowerCase();
+    const nextProfile: UserProfile = {
+      username: normalizedUsername,
+      fullName: payload.fullName,
+      email: payload.email,
+      phone: payload.phone
+    };
+
+    localStorage.setItem(`${this.profileStoragePrefix}${normalizedUsername}`, JSON.stringify(nextProfile));
+
+    if (payload.newPassword) {
+      this.mockUsers.set(normalizedUsername, payload.newPassword);
+    }
+
+    return of(nextProfile);
   }
 
   saveSession(token: string, email: string) {
