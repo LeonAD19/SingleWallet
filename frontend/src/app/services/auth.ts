@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, of, throwError } from 'rxjs';
+import { Observable, catchError, of, throwError, tap } from 'rxjs';
 
 export interface UserProfile {
   username: string;
@@ -32,7 +32,18 @@ export class AuthService {
   constructor(private http: HttpClient) {}
 
   register(username: string, fullName: string, email: string, password: string, phone: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/register`, { username, fullName, email, password, phone }, { responseType: 'text' });
+    const normalizedUsername = username.trim().toLowerCase();
+
+    return this.http.post(`${this.apiUrl}/register`, { username, fullName, email, password, phone }, { responseType: 'text' }).pipe(
+      tap(() => {
+        this.storeProfile({
+          username: normalizedUsername,
+          fullName,
+          email,
+          phone
+        });
+      })
+    );
   }
 
   login(username: string, password: string): Observable<string> {
@@ -88,7 +99,7 @@ export class AuthService {
       phone: payload.phone
     };
 
-    localStorage.setItem(`${this.profileStoragePrefix}${normalizedUsername}`, JSON.stringify(nextProfile));
+    this.storeProfile(nextProfile);
 
     if (payload.newPassword) {
       this.mockUsers.set(normalizedUsername, payload.newPassword);
@@ -97,16 +108,23 @@ export class AuthService {
     return of(nextProfile);
   }
 
-  saveSession(token: string, email: string) {
+  private storeProfile(profile: UserProfile): void {
+    localStorage.setItem(`${this.profileStoragePrefix}${profile.username}`, JSON.stringify(profile));
+  }
+
+  saveSession(token: string, username: string) {
+    const normalizedUsername = username.trim().toLowerCase();
     localStorage.setItem('token', token);
     localStorage.setItem('isLoggedIn', 'true');
-    localStorage.setItem('userEmail', email);
+    localStorage.setItem('userEmail', normalizedUsername);
+    localStorage.setItem('userUsername', normalizedUsername);
   }
 
   logout() {
     localStorage.removeItem('token');
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userEmail');
+    localStorage.removeItem('userUsername');
   }
 
   isLoggedIn(): boolean {

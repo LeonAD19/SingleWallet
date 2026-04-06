@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../services/auth';
+import { AuthService, UserProfile } from '../../services/auth';
 
 @Component({
     selector: 'app-settings',
@@ -16,11 +16,13 @@ export class SettingsComponent implements OnInit {
     verifyPassword = '';
     verifyError = '';
     showVerifyPassword = false;
+    isVerifying = false;
 
     // Edit step
     isVerified = false;
     saveSuccess = false;
     saveError = '';
+    showSaveDecisionModal = false;
 
     // Editable fields (username is read-only)
     fullName = '';
@@ -31,9 +33,11 @@ export class SettingsComponent implements OnInit {
     confirmNewPassword = '';
     showNewPassword = false;
     showConfirmNewPassword = false;
+    private baselineProfile: UserProfile | null = null;
 
     constructor(private authService: AuthService) {
-        this.username = (localStorage.getItem('userEmail') || '').trim().toLowerCase();
+        const sessionUsername = localStorage.getItem('userUsername') || localStorage.getItem('userEmail') || '';
+        this.username = sessionUsername.trim().toLowerCase();
     }
 
     ngOnInit(): void {
@@ -42,22 +46,32 @@ export class SettingsComponent implements OnInit {
         }
 
         this.authService.getProfile(this.username).subscribe((profile) => {
-            this.fullName = profile.fullName;
-            this.email = profile.email;
-            this.phone = profile.phone;
+            this.applyProfile(profile);
         });
+    }
+
+    private applyProfile(profile: UserProfile) {
+        this.fullName = profile.fullName;
+        this.email = profile.email;
+        this.phone = profile.phone;
+        this.baselineProfile = profile;
+    }
+
+    private hasUnsavedChanges(): boolean {
+        if (!this.baselineProfile) {
+            return false;
+        }
+
+        return this.fullName !== this.baselineProfile.fullName ||
+            this.email !== this.baselineProfile.email ||
+            this.phone !== this.baselineProfile.phone ||
+            !!this.newPassword;
     }
 
     openSettings() {
         this.verifyPassword = '';
         this.verifyError = '';
         this.showVerifyModal = true;
-    }
-
-    closeModal() {
-        this.showVerifyModal = false;
-        this.verifyPassword = '';
-        this.verifyError = '';
     }
 
     toggleVerifyPassword() {
@@ -73,20 +87,68 @@ export class SettingsComponent implements OnInit {
     }
 
     verifyAndUnlock() {
+        if (this.isVerifying) {
+            return;
+        }
+
+        const password = this.verifyPassword.trim();
+        if (!password) {
+            return;
+        }
+
         this.verifyError = '';
-        this.authService.login(this.username, this.verifyPassword).subscribe({
-            next: () => {
-                this.isVerified = true;
-                this.showVerifyModal = false;
-                this.verifyPassword = '';
-            },
-            error: () => {
+        this.isVerifying = true;
+
+        const loginCandidates = Array.from(new Set([
+            this.username,
+            this.email.includes('@') ? this.email : ''
+        ].map((value) => value.trim()).filter((value) => !!value)));
+
+        const tryLogin = (index: number) => {
+            if (index >= loginCandidates.length) {
+                this.isVerifying = false;
                 this.verifyError = 'Incorrect password. Please try again.';
+                return;
             }
-        });
+
+            this.authService.login(loginCandidates[index], password).subscribe({
+                next: () => {
+                    this.isVerified = true;
+                    this.showVerifyModal = false;
+                    this.verifyPassword = '';
+                    this.saveError = '';
+                    this.verifyError = '';
+                    this.isVerifying = false;
+                },
+                error: () => {
+                    tryLogin(index + 1);
+                }
+            });
+        };
+
+        tryLogin(0);
+    }
+
+    closeModal() {
+        if (this.isVerifying) {
+            return;
+        }
+
+        this.showVerifyModal = false;
+        this.verifyPassword = '';
+        this.verifyError = '';
+    }
+
+    closeSaveDecisionModal() {
+        if (this.isVerifying) {
+            return;
+        }
+
+        this.showSaveDecisionModal = false;
     }
 
     saveChanges() {
+        this.showSaveDecisionModal = false;
         this.saveError = '';
         this.saveSuccess = false;
 
@@ -107,9 +169,7 @@ export class SettingsComponent implements OnInit {
             newPassword: this.newPassword || undefined
         }).subscribe({
             next: (profile) => {
-                this.fullName = profile.fullName;
-                this.email = profile.email;
-                this.phone = profile.phone;
+                this.applyProfile(profile);
                 this.newPassword = '';
                 this.confirmNewPassword = '';
                 this.saveSuccess = true;
@@ -119,4 +179,36 @@ export class SettingsComponent implements OnInit {
             }
         });
     }
+
+    askSaveOrDiscard() {
+        this.saveError = '';
+        this.saveSuccess = false;
+
+        if (!this.isVerified) {
+            this.saveError = 'Please verify your password before saving changes.';
+            return;
+        }
+
+        if (!this.hasUnsavedChanges()) {
+            this.saveError = 'No changes to save.';
+            return;
+        }
+
+        this.showSaveDecisionModal = true;
+    }
+
+    discardChanges() {
+        if (this.baselineProfile) {
+            this.fullName = this.baselineProfile.fullName;
+            this.email = this.baselineProfile.email;
+            this.phone = this.baselineProfile.phone;
+        }
+
+        this.newPassword = '';
+        this.confirmNewPassword = '';
+        this.showSaveDecisionModal = false;
+        this.saveError = '';
+        this.saveSuccess = false;
+    }
+
 }

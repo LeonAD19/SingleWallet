@@ -23,8 +23,23 @@
             </div>
 
             <div class="modal-actions">
-                <button class="btn-secondary" (click)="closeModal()">Cancel</button>
-                <button class="btn-primary" (click)="verifyAndUnlock()" [disabled]="!verifyPassword">Confirm</button>
+                <button class="btn-secondary" (click)="closeModal()" [disabled]="isVerifying">Cancel</button>
+                <button class="btn-primary" (click)="verifyAndUnlock()" [disabled]="!verifyPassword || isVerifying">
+                    {{ isVerifying ? 'Confirming...' : 'Confirm' }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save/Discard Decision Modal -->
+    <div class="modal-overlay" *ngIf="showSaveDecisionModal" (click)="closeSaveDecisionModal()">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+            <h2 class="modal-title">Save Changes?</h2>
+            <p class="modal-subtitle">You have unsaved changes. Would you like to save them or discard them?</p>
+
+            <div class="modal-actions">
+                <button class="btn-secondary" (click)="discardChanges()">Discard</button>
+                <button class="btn-primary" (click)="saveChanges()">Save Changes</button>
             </div>
         </div>
     </div>
@@ -115,7 +130,7 @@
         <p class="success-msg" *ngIf="saveSuccess">Changes saved successfully!</p>
 
         <div class="form-actions" *ngIf="isVerified">
-            <button class="btn-primary" (click)="saveChanges()">Save Changes</button>
+            <button class="btn-primary" (click)="askSaveOrDiscard()">Save Changes</button>
         </div>
     </div>
 
