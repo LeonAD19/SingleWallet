@@ -1,12 +1,12 @@
 package com.GroupSix.SingleWallet.controller;
 
 import com.GroupSix.SingleWallet.dto.PlaidAccountDto;
-import com.GroupSix.SingleWallet.dto.PlaidLinkTokenRequest;
 import com.GroupSix.SingleWallet.dto.PlaidPublicTokenRequest;
 import com.GroupSix.SingleWallet.model.PlaidItem;
 import com.GroupSix.SingleWallet.service.PlaidService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -46,27 +46,26 @@ public class PlaidController {
 
     /**
      * POST /api/plaid/create-link-token
-     * Create a link token to initialize Plaid Link on the frontend
-     * 
-     * Request Body:
-     * {
-     *   "username": "john_doe"
-     * }
-     * 
+     * Create a link token to initialize Plaid Link on the frontend.
+     *
+     * Authorization: Bearer <jwt> required. No request body — the user identity
+     * is taken from the JWT subject (email), so it cannot be spoofed.
+     *
      * Response:
      * {
      *   "linkToken": "link-sandbox-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
      * }
      */
     @PostMapping("/create-link-token")
-    public ResponseEntity<Map<String, String>> createLinkToken(@RequestBody PlaidLinkTokenRequest request) {
+    public ResponseEntity<Map<String, String>> createLinkToken(Authentication auth) {
         try {
-            String linkToken = plaidService.createLinkToken(request.getUsername());
-            
+            String email = auth.getName();
+            String linkToken = plaidService.createLinkToken(email);
+
             Map<String, String> response = new HashMap<>();
             response.put("linkToken", linkToken);
             response.put("message", "Link token created successfully");
-            
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             Map<String, String> error = new HashMap<>();
@@ -78,17 +77,19 @@ public class PlaidController {
 
     /**
      * POST /api/plaid/exchange-public-token
-     * Exchange public token for access token and save the bank connection
-     * This is called after user successfully links their bank through Plaid Link
-     * 
+     * Exchange public token for access token and save the bank connection.
+     * Called after user successfully links their bank through Plaid Link.
+     *
+     * Authorization: Bearer <jwt> required. The user identity is taken from
+     * the JWT subject (email), NOT from the request body.
+     *
      * Request Body:
      * {
      *   "publicToken": "public-sandbox-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-     *   "username": "john_doe",
      *   "institutionId": "ins_109508",
      *   "institutionName": "Platypus Bank"
      * }
-     * 
+     *
      * Response:
      * {
      *   "itemId": "xxxxxxxxxxxxxxxxxxxx",
@@ -97,20 +98,23 @@ public class PlaidController {
      * }
      */
     @PostMapping("/exchange-public-token")
-    public ResponseEntity<Map<String, String>> exchangePublicToken(@RequestBody PlaidPublicTokenRequest request) {
+    public ResponseEntity<Map<String, String>> exchangePublicToken(
+            @RequestBody PlaidPublicTokenRequest request,
+            Authentication auth) {
         try {
+            String email = auth.getName();
             PlaidItem plaidItem = plaidService.exchangePublicToken(
                     request.getPublicToken(),
-                    request.getUsername(),
+                    email,
                     request.getInstitutionId(),
                     request.getInstitutionName()
             );
-            
+
             Map<String, String> response = new HashMap<>();
             response.put("itemId", plaidItem.getItemId());
             response.put("institutionName", plaidItem.getInstitutionName());
             response.put("message", "Bank linked successfully");
-            
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             Map<String, String> error = new HashMap<>();
@@ -121,43 +125,30 @@ public class PlaidController {
     }
 
     /**
-     * GET /api/plaid/accounts/{username}
-     * Get all Plaid accounts for a user
-     * 
-     * Example: GET http://localhost:8080/api/plaid/accounts/john_doe
-     * 
+     * GET /api/plaid/accounts
+     * Get all Plaid accounts for the authenticated user.
+     *
+     * Authorization: Bearer <jwt> required.
+     *
      * Response:
      * {
-     *   "username": "john_doe",
-     *   "accounts": [
-     *     {
-     *       "accountId": "xxxxxxxxxxxxxxxxxxxx",
-     *       "name": "Plaid Checking",
-     *       "officialName": "Plaid Gold Standard 0% Interest Checking",
-     *       "type": "depository",
-     *       "subtype": "checking",
-     *       "currentBalance": 100.00,
-     *       "availableBalance": 100.00,
-     *       "institutionName": "Platypus Bank",
-     *       "itemId": "xxxxxxxxxxxxxxxxxxxx"
-     *     }
-     *   ],
+     *   "accounts": [ ... ],
      *   "totalAccounts": 1,
      *   "totalBalance": 100.00
      * }
      */
-    @GetMapping("/accounts/{username}")
-    public ResponseEntity<Map<String, Object>> getAccounts(@PathVariable String username) {
+    @GetMapping("/accounts")
+    public ResponseEntity<Map<String, Object>> getAccounts(Authentication auth) {
         try {
-            List<PlaidAccountDto> accounts = plaidService.getAccountsForUser(username);
-            Double totalBalance = plaidService.getTotalBalance(username);
-            
+            String email = auth.getName();
+            List<PlaidAccountDto> accounts = plaidService.getAccountsForEmail(email);
+            Double totalBalance = plaidService.getTotalBalanceForEmail(email);
+
             Map<String, Object> response = new HashMap<>();
-            response.put("username", username);
             response.put("accounts", accounts);
             response.put("totalAccounts", accounts.size());
             response.put("totalBalance", totalBalance);
-            
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             Map<String, Object> error = new HashMap<>();
@@ -168,36 +159,21 @@ public class PlaidController {
     }
 
     /**
-     * GET /api/plaid/institutions/{username}
-     * Get all linked institutions for a user
-     * 
-     * Example: GET http://localhost:8080/api/plaid/institutions/john_doe
-     * 
-     * Response:
-     * {
-     *   "username": "john_doe",
-     *   "institutions": [
-     *     {
-     *       "itemId": "xxxxxxxxxxxxxxxxxxxx",
-     *       "institutionId": "ins_109508",
-     *       "institutionName": "Platypus Bank",
-     *       "createdAt": "2026-03-13T10:30:00",
-     *       "isActive": true
-     *     }
-     *   ],
-     *   "totalInstitutions": 1
-     * }
+     * GET /api/plaid/institutions
+     * Get all linked institutions for the authenticated user.
+     *
+     * Authorization: Bearer <jwt> required.
      */
-    @GetMapping("/institutions/{username}")
-    public ResponseEntity<Map<String, Object>> getLinkedInstitutions(@PathVariable String username) {
+    @GetMapping("/institutions")
+    public ResponseEntity<Map<String, Object>> getLinkedInstitutions(Authentication auth) {
         try {
-            List<PlaidItem> institutions = plaidService.getLinkedInstitutions(username);
-            
+            String email = auth.getName();
+            List<PlaidItem> institutions = plaidService.getLinkedInstitutionsForEmail(email);
+
             Map<String, Object> response = new HashMap<>();
-            response.put("username", username);
             response.put("institutions", institutions);
             response.put("totalInstitutions", institutions.size());
-            
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             Map<String, Object> error = new HashMap<>();
@@ -208,28 +184,24 @@ public class PlaidController {
     }
 
     /**
-     * DELETE /api/plaid/remove-item/{username}/{itemId}
-     * Remove/unlink a bank connection
-     * 
-     * Example: DELETE http://localhost:8080/api/plaid/remove-item/john_doe/xxxxxxxxxxxxxxxxxxxx
-     * 
-     * Response:
-     * {
-     *   "message": "Bank unlinked successfully",
-     *   "itemId": "xxxxxxxxxxxxxxxxxxxx"
-     * }
+     * DELETE /api/plaid/remove-item/{itemId}
+     * Remove/unlink a bank connection. The service verifies that the itemId
+     * actually belongs to the authenticated user before deleting.
+     *
+     * Authorization: Bearer <jwt> required.
      */
-    @DeleteMapping("/remove-item/{username}/{itemId}")
+    @DeleteMapping("/remove-item/{itemId}")
     public ResponseEntity<Map<String, String>> removeItem(
-            @PathVariable String username,
-            @PathVariable String itemId) {
+            @PathVariable String itemId,
+            Authentication auth) {
         try {
-            plaidService.removeItem(itemId, username);
-            
+            String email = auth.getName();
+            plaidService.removeItem(itemId, email);
+
             Map<String, String> response = new HashMap<>();
             response.put("message", "Bank unlinked successfully");
             response.put("itemId", itemId);
-            
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             Map<String, String> error = new HashMap<>();
