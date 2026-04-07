@@ -7,10 +7,14 @@
 package com.GroupSix.SingleWallet.service;
 
 import com.GroupSix.SingleWallet.config.JwtService;
+import com.GroupSix.SingleWallet.dto.UpdateUserProfileRequestDto;
+import com.GroupSix.SingleWallet.dto.UserProfileDto;
 import com.GroupSix.SingleWallet.model.User;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.GroupSix.SingleWallet.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 /* @Service: Tells Spring that this class is a service component, 
 which means it will contain business logic and can be injected into other components like controllers
@@ -34,20 +38,23 @@ public class AuthService {
 // Method to handle user registration. It checks if the email or username is already in use, 
 // hashes the password, and saves the new user to the database.
 public void register(String username, String fullName, String email, String password, String phone) {
-    if (userRepository.existsByEmail(email)) {
+    String normalizedUsername = normalize(username);
+    String normalizedEmail = normalize(email);
+
+    if (userRepository.existsByEmail(normalizedEmail)) {
         throw new RuntimeException("Email already in use");
         }
 
-    if (userRepository.existsByUsername(username)) {
+    if (userRepository.existsByUsernameIgnoreCase(normalizedUsername)) {
         throw new RuntimeException("Username already in use");
         }
 
     String hashedPassword = passwordEncoder.encode(password);
 
     User user = new User();
-    user.setUsername(username);
+    user.setUsername(normalizedUsername);
     user.setFullName(fullName);
-    user.setEmail(email);
+    user.setEmail(normalizedEmail);
     user.setPassword(hashedPassword);
     user.setPhone(phone);
     userRepository.save(user);
@@ -60,13 +67,78 @@ generates and returns a JWT token for the user.
 */
 public String login(String username, String password) {
 
-        User user = userRepository.findByUsername(username)
+    User user = userRepository.findByUsernameIgnoreCase(normalize(username))
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new RuntimeException("Invalid credentials");
         }
         return jwtService.generateToken(user.getEmail());
+    }
+
+public UserProfileDto getProfile(String username, String authenticatedEmail) {
+        User user = findByUsernameOrThrow(username);
+        ensureOwner(user, authenticatedEmail);
+        return toProfileDto(user);
+    }
+
+public UserProfileDto updateProfile(String username, UpdateUserProfileRequestDto request, String authenticatedEmail) {
+        User user = findByUsernameOrThrow(username);
+        ensureOwner(user, authenticatedEmail);
+
+        if (request.getFullName() != null) {
+            user.setFullName(request.getFullName().trim());
+        }
+
+        if (request.getPhone() != null) {
+            user.setPhone(request.getPhone().trim());
+        }
+
+        if (request.getEmail() != null) {
+            String normalizedEmail = normalize(request.getEmail());
+
+            if (!normalizedEmail.equalsIgnoreCase(user.getEmail())) {
+                if (userRepository.existsByEmail(normalizedEmail)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+                }
+                user.setEmail(normalizedEmail);
+            }
+        }
+
+        if (request.getNewPassword() != null && !request.getNewPassword().isBlank()) {
+            user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        }
+
+        User saved = userRepository.save(user);
+        return toProfileDto(saved);
+    }
+
+public void verifyCurrentPassword(String username, String password, String authenticatedEmail) {
+        User user = findByUsernameOrThrow(username);
+        ensureOwner(user, authenticatedEmail);
+
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+        }
+    }
+
+private User findByUsernameOrThrow(String username) {
+        return userRepository.findByUsernameIgnoreCase(normalize(username))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
+private void ensureOwner(User user, String authenticatedEmail) {
+        if (authenticatedEmail == null || authenticatedEmail.isBlank() || !user.getEmail().equalsIgnoreCase(authenticatedEmail)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to access this profile");
+        }
+    }
+
+private UserProfileDto toProfileDto(User user) {
+        return new UserProfileDto(user.getUsername(), user.getFullName(), user.getEmail(), user.getPhone());
+    }
+
+private String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase();
     }
 
 }
