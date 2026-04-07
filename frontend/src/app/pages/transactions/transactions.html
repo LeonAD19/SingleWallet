@@ -1,1 +1,119 @@
-<p>transactions works!</p>
+<section class="transactions-page">
+    <header class="transactions-header">
+        <div>
+            <p class="eyebrow">Money Movement</p>
+            <h1>Transactions</h1>
+        </div>
+
+        <div class="header-actions">
+            <button type="button" class="ghost-btn">Search</button>
+            <button type="button" class="ghost-btn">Date</button>
+            <button type="button" class="ghost-btn">Filters</button>
+            <button type="button" class="primary-btn">+ Add</button>
+        </div>
+    </header>
+
+    <nav class="transactions-tabs" aria-label="Transactions views">
+        <button
+            *ngFor="let tab of tabs; let first = first"
+            type="button"
+            class="tab-btn"
+            [class.active]="first">
+            {{ tab }}
+        </button>
+    </nav>
+
+    <section class="summary-grid" aria-label="Transaction summary">
+        <article class="summary-card">
+            <p class="summary-label">Total balance</p>
+            <h2>${{ totalBalance | number:'1.2-2' }}</h2>
+            <span>Across {{ linkedAccounts.length }} linked accounts</span>
+        </article>
+
+        <article class="summary-card">
+            <p class="summary-label">Money in</p>
+            <h2 class="positive">+${{ moneyIn | number:'1.2-2' }}</h2>
+            <span>Payroll and transfers this week</span>
+        </article>
+
+        <article class="summary-card">
+            <p class="summary-label">Money out</p>
+            <h2 class="negative">-${{ moneyOut | number:'1.2-2' }}</h2>
+            <span>{{ postedTransactions }} posted charges ready to review</span>
+        </article>
+    </section>
+
+    <section class="ledger-shell">
+        <div class="ledger-toolbar">
+            <button type="button" class="account-filter">
+                All transactions
+                <span class="caret">⌄</span>
+            </button>
+
+            <div class="toolbar-actions">
+                <button type="button" class="ghost-btn compact">Edit multiple</button>
+                <button type="button" class="ghost-btn compact">Sort</button>
+                <button type="button" class="ghost-btn compact">Columns</button>
+            </div>
+        </div>
+
+        <div class="account-pills" aria-label="Linked accounts">
+            <div class="account-pill" *ngFor="let account of linkedAccounts">
+                <div class="account-pill-copy">
+                    <span class="account-pill-name">{{ account.name }}</span>
+                    <span class="account-pill-meta">{{ account.mask }} · {{ account.type }}</span>
+                </div>
+                <span class="account-pill-balance">${{ account.balance | number:'1.2-2' }}</span>
+            </div>
+        </div>
+
+        <div class="table-head" aria-hidden="true">
+            <span>Merchant</span>
+            <span>Category</span>
+            <span>Account</span>
+            <span>Status</span>
+            <span class="amount-head">Amount</span>
+        </div>
+
+        <section class="day-group" *ngFor="let group of groupedTransactions">
+            <div class="day-header">
+                <h3>{{ group.date | date:'MMMM d, y' }}</h3>
+                <span [class.positive]="group.total > 0" [class.negative]="group.total < 0">
+                    {{ group.total > 0 ? '+' : '-' }}${{ (group.total > 0 ? group.total : -group.total) | number:'1.2-2' }}
+                </span>
+            </div>
+
+            <article class="transaction-row" *ngFor="let transaction of group.items">
+                <div class="merchant-cell">
+                    <div class="merchant-icon" [class.credit-icon]="transaction.direction === 'credit'">
+                        {{ transaction.direction === 'credit' ? '↓' : '↑' }}
+                    </div>
+                    <div class="merchant-copy">
+                        <span class="merchant-name">{{ transaction.merchant }}</span>
+                        <span class="merchant-date">{{ transaction.date | date:'EEE, MMM d' }}</span>
+                    </div>
+                </div>
+
+                <div class="category-cell">
+                    <span class="category-icon">{{ transaction.categoryIcon }}</span>
+                    <span>{{ transaction.category }}</span>
+                </div>
+
+                <div class="account-cell">
+                    <span class="account-badge"></span>
+                    <span>{{ transaction.accountName }}</span>
+                </div>
+
+                <div class="status-cell">
+                    <span class="status-chip" [class.is-muted]="transaction.status === 'Scheduled'">
+                        {{ transaction.status }}
+                    </span>
+                </div>
+
+                <div class="amount-cell" [class.positive]="transaction.direction === 'credit'" [class.negative]="transaction.direction === 'debit'">
+                    {{ transaction.direction === 'credit' ? '+' : '-' }}${{ transaction.amount | number:'1.2-2' }}
+                </div>
+            </article>
+        </section>
+    </section>
+</section>

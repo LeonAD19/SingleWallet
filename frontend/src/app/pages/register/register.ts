@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -11,7 +11,7 @@ import { AuthService } from '../../services/auth';
   templateUrl: './register.html',
   styleUrl: './register.css',
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnDestroy {
   fullName = '';
   username = '';
   email = '';
@@ -23,6 +23,9 @@ export class RegisterComponent {
   isLoading = false;
   showPassword = false;
   showConfirmPassword = false;
+  showSuccessPopup = false;
+  successMessage = 'You have successfully registered. Redirecting to login...';
+  private redirectTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private router: Router, private authService: AuthService) {}
 
@@ -46,7 +49,11 @@ export class RegisterComponent {
     this.isLoading = true;
     this.authService.register(this.username, this.fullName, this.email, this.password, this.phone).subscribe({
       next: () => {
-        this.router.navigate(['/login']);
+        this.isLoading = false;
+        this.showSuccessPopup = true;
+        this.redirectTimeoutId = setTimeout(() => {
+          this.router.navigate(['/login']);
+        }, 3000);
       },
       error: (err) => {
         this.isLoading = false;
@@ -57,5 +64,11 @@ export class RegisterComponent {
         }
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.redirectTimeoutId) {
+      clearTimeout(this.redirectTimeoutId);
+    }
   }
 }

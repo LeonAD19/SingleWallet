@@ -26,7 +26,7 @@ export class LoginComponent {
 
     this.authService.login(this.username, this.password).subscribe({
       next: (token: string) => {
-        this.authService.saveSession(token, this.username);
+        this.authService.saveSession(token, this.username, this.password);
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {
