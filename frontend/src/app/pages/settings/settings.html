@@ -23,8 +23,8 @@
             </div>
 
             <div class="modal-actions">
-                <button class="btn-secondary" (click)="closeModal()" [disabled]="isVerifying">Cancel</button>
-                <button class="btn-primary" (click)="verifyAndUnlock()" [disabled]="!verifyPassword || isVerifying">
+                <button type="button" class="btn-secondary" (click)="closeModal()" [disabled]="isVerifying">Cancel</button>
+                <button type="button" class="btn-primary" (click)="verifyAndUnlock()" [disabled]="!verifyPassword || isVerifying">
                     {{ isVerifying ? 'Confirming...' : 'Confirm' }}
                 </button>
             </div>
@@ -38,8 +38,8 @@
             <p class="modal-subtitle">You have unsaved changes. Would you like to save them or discard them?</p>
 
             <div class="modal-actions">
-                <button class="btn-secondary" (click)="discardChanges()">Discard</button>
-                <button class="btn-primary" (click)="saveChanges()">Save Changes</button>
+                <button type="button" class="btn-secondary" (click)="discardChanges()">Discard</button>
+                <button type="button" class="btn-primary" (click)="saveChanges()">Save Changes</button>
             </div>
         </div>
     </div>

@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, UserProfile } from '../../services/auth';
+import { finalize } from 'rxjs';
 
 @Component({
     selector: 'app-settings',
@@ -35,9 +36,13 @@ export class SettingsComponent implements OnInit {
     showConfirmNewPassword = false;
     private baselineProfile: UserProfile | null = null;
 
-    constructor(private authService: AuthService) {
+    constructor(private authService: AuthService, private cdr: ChangeDetectorRef) {
         const sessionUsername = localStorage.getItem('userUsername') || localStorage.getItem('userEmail') || '';
         this.username = sessionUsername.trim().toLowerCase();
+    }
+
+    private refreshView(): void {
+        this.cdr.detectChanges();
     }
 
     ngOnInit(): void {
@@ -99,21 +104,35 @@ export class SettingsComponent implements OnInit {
         this.verifyError = '';
         this.isVerifying = true;
 
-        this.authService.verifyPassword(this.username, password).subscribe({
+        this.authService.verifyPassword(this.username, password).pipe(
+            finalize(() => {
+                this.isVerifying = false;
+                this.refreshView();
+            })
+        ).subscribe({
             next: () => {
-                this.authService.getProfile(this.username).subscribe((profile) => {
-                    this.applyProfile(profile);
-                    this.isVerified = true;
-                    this.showVerifyModal = false;
-                    this.verifyPassword = '';
-                    this.saveError = '';
-                    this.verifyError = '';
-                    this.isVerifying = false;
+                this.isVerified = true;
+                this.showVerifyModal = false;
+                this.verifyPassword = '';
+                this.saveError = '';
+                this.verifyError = '';
+
+                this.authService.getProfile(this.username).subscribe({
+                    next: (profile) => {
+                        this.applyProfile(profile);
+                        this.refreshView();
+                    },
+                    error: () => {
+                        this.saveError = 'Could not refresh your saved profile details right now.';
+                        this.refreshView();
+                    }
                 });
+
+                this.refreshView();
             },
             error: () => {
-                this.isVerifying = false;
                 this.verifyError = 'Incorrect password. Please try again.';
+                this.refreshView();
             }
         });
     }
@@ -126,6 +145,7 @@ export class SettingsComponent implements OnInit {
         this.showVerifyModal = false;
         this.verifyPassword = '';
         this.verifyError = '';
+        this.refreshView();
     }
 
     closeSaveDecisionModal() {
