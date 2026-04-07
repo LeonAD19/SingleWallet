@@ -1,36 +1,141 @@
-<title>Accounts</title>
-
 <section class="accounts-page">
-    <h1>Linked Bank Accounts</h1>
-    <p class="subtitle">Review every institution currently connected to your wallet.</p>
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Accounts</p>
+            <h1>My Cards</h1>
+            <p class="subtitle">Here&apos;s your Credit Card overview.</p>
+        </div>
+    </header>
 
-    <div class="card">
-        <h2 class="section-title">Connected Institutions</h2>
+    <section class="accounts-shell">
+        <div class="cards-column">
+            <nav class="accounts-tabs" aria-label="Account views">
+                <button
+                    *ngFor="let tab of tabs"
+                    type="button"
+                    class="tab-btn"
+                    [class.active]="activeTab === tab.id"
+                    (click)="setActiveTab(tab.id)">
+                    {{ tab.label }}
+                </button>
+            </nav>
 
-        <div class="account-item">
-            <div>
-                <p class="account-name">Chase Checking</p>
-                <p class="account-meta">**** 4821 · Primary checking</p>
+            <div *ngIf="activeTab === 'credit-cards'; else addBankPanel" class="cards-panel">
+                <article
+                    *ngFor="let card of cards"
+                    class="credit-card"
+                    [style.background]="card.background">
+                    <div class="card-top">
+                        <span class="chip" aria-hidden="true">
+                            <span class="chip-detail"></span>
+                        </span>
+                        <span class="network">{{ card.network }}</span>
+                    </div>
+
+                    <p class="card-number">{{ card.number }}</p>
+
+                    <div class="card-footer">
+                        <div class="card-copy">
+                            <p class="card-name">{{ card.name }}</p>
+                            <p class="card-meta">{{ card.description }}</p>
+                        </div>
+                        <p class="card-balance">${{ card.balance | number:'1.2-2' }}</p>
+                    </div>
+                </article>
             </div>
-            <span class="account-balance">$5,678.90</span>
+
+            <ng-template #addBankPanel>
+                <div class="add-bank-panel">
+                    <div class="add-bank-card">
+                        <div class="add-bank-icon">+</div>
+                        <div>
+                            <h2>Add a bank or card</h2>
+                            <p>Connect another checking account, savings account, or card to keep the wallet synced.</p>
+                        </div>
+                    </div>
+
+                    <div class="add-bank-actions">
+                        <button type="button" class="primary-action">Connect bank</button>
+                        <button type="button" class="secondary-action">Add credit card</button>
+                    </div>
+                </div>
+            </ng-template>
         </div>
 
-        <div class="account-item">
-            <div>
-                <p class="account-name">Wells Fargo High Yield Savings</p>
-                <p class="account-meta">**** 9302 · Savings account</p>
-            </div>
-            <span class="account-balance">$6,398.90</span>
-        </div>
+        <section class="middle-column" aria-label="Expense insights">
+            <section class="expense-chart-card">
+                <h2 class="middle-title">Expense chart</h2>
 
-        <div class="account-item">
-            <div>
-                <p class="account-name">Bank of America Travel Rewards</p>
-                <p class="account-meta">**** 1157 · Credit card</p>
-            </div>
-            <span class="account-balance">$10,345.90</span>
-        </div>
+                <svg viewBox="0 0 340 130" class="expense-chart" role="img" aria-label="Recent expense line chart">
+                    <defs>
+                        <linearGradient id="expense-fill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#4ca771" stop-opacity="0.3"></stop>
+                            <stop offset="100%" stop-color="#4ca771" stop-opacity="0"></stop>
+                        </linearGradient>
+                    </defs>
+                    <polyline [attr.points]="expensePolylinePoints" class="expense-line"></polyline>
+                </svg>
 
-        <button type="button" class="link-account-btn" aria-label="Link new account">Link new account</button>
-    </div>
+                <div class="expense-x-axis">
+                    <span *ngFor="let point of expenseTrend">{{ point.label }}</span>
+                </div>
+            </section>
+
+            <section class="expense-summary-card">
+                <h2 class="middle-title">Summary</h2>
+                <p class="summary-description">
+                    Showing {{ expenseSummary.length }} of {{ movementCount }} recent money movements. Net movement: {{ expenseSummaryTotal >= 0 ? '+' : '-' }}${{ (expenseSummaryTotal >= 0 ? expenseSummaryTotal : -expenseSummaryTotal) | number:'1.2-2' }}.
+                </p>
+
+                <div class="expense-summary-list">
+                    <article class="expense-item" *ngFor="let item of expenseSummary">
+                        <div>
+                            <p class="expense-merchant">{{ item.merchant }}</p>
+                            <p class="expense-meta">{{ item.category }} · {{ item.date | date:'MMM d' }}</p>
+                        </div>
+                        <span class="expense-amount" [class.positive-amount]="item.direction === 'credit'">
+                            {{ item.direction === 'credit' ? '+' : '-' }}${{ item.amount | number:'1.2-2' }}
+                        </span>
+                    </article>
+                </div>
+
+                <a class="go-transactions" href="/transactions">Go to transactions</a>
+            </section>
+        </section>
+
+        <aside class="summary-column">
+            <section class="summary-card">
+                <p class="summary-label">Total Balance</p>
+                <h2>${{ totalBalance | number:'1.2-2' }}</h2>
+                <p class="summary-meta">{{ todayLabel }} at {{ currentTimeLabel }}</p>
+            </section>
+
+            <section class="statistics-card">
+                <p class="summary-label">Statistics</p>
+
+                <div class="statistics-layout">
+                    <div
+                        class="donut-chart"
+                        [style.background]="chartGradient"
+                        role="img"
+                        aria-label="Spending breakdown donut chart">
+                        <div class="donut-center">
+                            <span class="donut-title">${{ totalSpend | number:'1.0-0' }}</span>
+                            <span class="donut-subtitle">monthly spend</span>
+                        </div>
+                    </div>
+
+                    <ul class="statistics-list">
+                        <li
+                            *ngFor="let category of spendingCategories"
+                            class="statistics-item"
+                            [style.--slice-color]="category.color">
+                            <span class="statistics-amount">${{ category.amount | number:'1.0-0' }}</span>
+                            <span class="statistics-label">{{ category.label }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+        </aside>
+    </section>
 </section>
