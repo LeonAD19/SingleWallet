@@ -2,6 +2,7 @@ package com.GroupSix.SingleWallet.service;
 
 import com.GroupSix.SingleWallet.config.PlaidConfig;
 import com.GroupSix.SingleWallet.dto.PlaidAccountDto;
+import com.GroupSix.SingleWallet.dto.PlaidTransactionDto;
 import com.GroupSix.SingleWallet.model.PlaidItem;
 import com.GroupSix.SingleWallet.model.User;
 import com.GroupSix.SingleWallet.repository.PlaidItemRepository;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import retrofit2.Response;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -219,6 +221,92 @@ public class PlaidService {
             throw new RuntimeException("Failed to remove item from Plaid: " + 
                     (response.errorBody() != null ? response.errorBody().string() : "Unknown error"));
         }
+    }
+
+    /**
+     * Fetch transactions for one Plaid item (institution connection) within the
+     * given date range. Handles Plaid pagination automatically — keeps requesting
+     * the next page until all transactions are collected.
+     *
+     * Plaid amount sign convention (preserved in the DTO):
+     *   amount > 0 → money leaving the account  (debit / expense)
+     *   amount < 0 → money entering the account (credit / income)
+     *
+     * Pending transactions (not yet posted) are included. TransactionService can
+     * filter them out if the product requires only posted transactions.
+     */
+    public List<PlaidTransactionDto> getTransactionsForItem(PlaidItem plaidItem,
+                                                             LocalDate startDate,
+                                                             LocalDate endDate) throws IOException {
+        List<PlaidTransactionDto> allTransactions = new ArrayList<>();
+        int offset = 0;
+        int total = Integer.MAX_VALUE;
+
+        while (allTransactions.size() < total) {
+            TransactionsGetRequestOptions options = new TransactionsGetRequestOptions()
+                    .count(500)
+                    .offset(offset);
+
+            TransactionsGetRequest request = new TransactionsGetRequest()
+                    .clientId(plaidConfig.getClientId())
+                    .secret(plaidConfig.getSecret())
+                    .accessToken(plaidItem.getAccessToken())
+                    .startDate(startDate)
+                    .endDate(endDate)
+                    .options(options);
+
+            Response<TransactionsGetResponse> response = plaidClient
+                    .transactionsGet(request)
+                    .execute();
+
+            if (!response.isSuccessful() || response.body() == null) {
+                throw new RuntimeException("Failed to get transactions: " +
+                        (response.errorBody() != null ? response.errorBody().string() : "Unknown error"));
+            }
+
+            TransactionsGetResponse body = response.body();
+            Integer rawTotal = body.getTotalTransactions();
+            total = rawTotal != null ? rawTotal : 0;
+
+            List<Transaction> page = body.getTransactions();
+            if (page == null || page.isEmpty()) break; // safety guard
+
+            for (Transaction txn : page) {
+                PlaidTransactionDto dto = new PlaidTransactionDto();
+                dto.setTransactionId(txn.getTransactionId());
+                dto.setAccountId(txn.getAccountId());
+                dto.setAmount(txn.getAmount());
+                dto.setName(txn.getName());
+                dto.setCategories(txn.getCategory());
+                dto.setDate(txn.getDate());
+                dto.setPending(Boolean.TRUE.equals(txn.getPending()));
+                allTransactions.add(dto);
+            }
+
+            offset += page.size();
+        }
+
+        return allTransactions;
+    }
+
+    /**
+     * Plaid deprecated the legacy `category` list in favour of `personal_finance_category`.
+     * Try the new field first; fall back to the old list so we work across both API versions.
+     */
+    private List<String> resolveCategories(Transaction txn) {
+        // Try new field first (current Plaid sandbox)
+        if (txn.getPersonalFinanceCategory() != null) {
+            String primary = txn.getPersonalFinanceCategory().getPrimary();
+            if (primary != null && !primary.isBlank()) {
+                return List.of(primary);
+            }
+        }
+        // Fall back to deprecated category list
+        List<String> legacy = txn.getCategory();
+        if (legacy != null && !legacy.isEmpty()) {
+            return legacy;
+        }
+        return null;
     }
 
     /**
