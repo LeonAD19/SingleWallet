@@ -8,12 +8,12 @@ import { AuthService } from '../../app/services/auth';
 describe('Story 9 - Settings profile management', () => {
     let component: SettingsComponent;
     let fixture: ComponentFixture<SettingsComponent>;
-    let loginMock: ReturnType<typeof vi.fn>;
+    let verifyPasswordMock: ReturnType<typeof vi.fn>;
     let getProfileMock: ReturnType<typeof vi.fn>;
     let updateProfileMock: ReturnType<typeof vi.fn>;
 
     beforeEach(async () => {
-        loginMock = vi.fn();
+        verifyPasswordMock = vi.fn();
         getProfileMock = vi.fn();
         updateProfileMock = vi.fn();
 
@@ -30,7 +30,7 @@ describe('Story 9 - Settings profile management', () => {
             providers: [{
                 provide: AuthService,
                 useValue: {
-                    login: loginMock,
+                    verifyPassword: verifyPasswordMock,
                     getProfile: getProfileMock,
                     updateProfile: updateProfileMock
                 }
@@ -51,12 +51,12 @@ describe('Story 9 - Settings profile management', () => {
     });
 
     it('should verify password and unlock edits', () => {
-        loginMock.mockReturnValue(of('mock-token-jose'));
+        verifyPasswordMock.mockReturnValue(of(true));
         component.verifyPassword = 'test123';
 
         component.verifyAndUnlock();
 
-        expect(loginMock).toHaveBeenCalledWith('jose', 'test123');
+        expect(verifyPasswordMock).toHaveBeenCalledWith('jose', 'test123');
         expect(component.isVerified).toBe(true);
         expect(component.showVerifyModal).toBe(false);
         expect(component.verifyError).toBe('');
@@ -132,7 +132,7 @@ describe('Story 9 - Settings profile management', () => {
     });
 
     it('should show verify error for incorrect password', () => {
-        loginMock.mockReturnValue(throwError(() => ({ status: 401 })));
+        verifyPasswordMock.mockReturnValue(throwError(() => ({ status: 401 })));
         component.verifyPassword = 'wrong';
 
         component.verifyAndUnlock();

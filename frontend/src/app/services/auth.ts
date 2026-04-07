@@ -22,6 +22,7 @@ export interface UpdateProfilePayload {
 export class AuthService {
   private apiUrl = '/api/auth';
   private readonly profileStoragePrefix = 'userProfile:';
+  private readonly passwordStoragePrefix = 'userPassword:';
   private readonly mockUsers = new Map<string, string>([
     ['jose', 'test123'],
     ['leon', 'test123'],
@@ -42,6 +43,8 @@ export class AuthService {
           email,
           phone
         });
+        this.storePassword(normalizedUsername, password);
+        this.mockUsers.set(normalizedUsername, password);
       })
     );
   }
@@ -66,7 +69,11 @@ export class AuthService {
 
   private isValidMockUser(username: string, password: string): boolean {
     const expectedPassword = this.mockUsers.get(username);
-    return expectedPassword !== undefined && password === expectedPassword;
+    if (expectedPassword !== undefined && password === expectedPassword) {
+      return true;
+    }
+
+    return this.getStoredPassword(username) === password;
   }
 
   private buildMockToken(username: string): string {
@@ -75,19 +82,23 @@ export class AuthService {
 
   getProfile(username: string): Observable<UserProfile> {
     const normalizedUsername = username.trim().toLowerCase();
-    const stored = localStorage.getItem(`${this.profileStoragePrefix}${normalizedUsername}`);
+    const stored = this.getStoredProfile(normalizedUsername);
 
     if (stored) {
-      return of(JSON.parse(stored) as UserProfile);
+      return of(stored);
     }
 
-    const fallbackProfile: UserProfile = {
-      username: normalizedUsername,
-      fullName: '',
-      email: `${normalizedUsername}@example.com`,
-      phone: ''
-    };
-    return of(fallbackProfile);
+    return of(this.buildFallbackProfile(normalizedUsername));
+  }
+
+  verifyPassword(username: string, password: string): Observable<boolean> {
+    const normalizedUsername = username.trim().toLowerCase();
+
+    if (this.isValidMockUser(normalizedUsername, password)) {
+      return of(true);
+    }
+
+    return throwError(() => ({ status: 401 }));
   }
 
   updateProfile(username: string, payload: UpdateProfilePayload): Observable<UserProfile> {
@@ -102,6 +113,7 @@ export class AuthService {
     this.storeProfile(nextProfile);
 
     if (payload.newPassword) {
+      this.storePassword(normalizedUsername, payload.newPassword);
       this.mockUsers.set(normalizedUsername, payload.newPassword);
     }
 
@@ -112,12 +124,43 @@ export class AuthService {
     localStorage.setItem(`${this.profileStoragePrefix}${profile.username}`, JSON.stringify(profile));
   }
 
-  saveSession(token: string, username: string) {
+  private getStoredProfile(username: string): UserProfile | null {
+    const stored = localStorage.getItem(`${this.profileStoragePrefix}${username}`);
+
+    if (!stored) {
+      return null;
+    }
+
+    return JSON.parse(stored) as UserProfile;
+  }
+
+  private storePassword(username: string, password: string): void {
+    localStorage.setItem(`${this.passwordStoragePrefix}${username}`, password);
+  }
+
+  private getStoredPassword(username: string): string | null {
+    return localStorage.getItem(`${this.passwordStoragePrefix}${username}`);
+  }
+
+  private buildFallbackProfile(username: string): UserProfile {
+    return {
+      username,
+      fullName: '',
+      email: `${username}@example.com`,
+      phone: ''
+    };
+  }
+
+  saveSession(token: string, username: string, password?: string) {
     const normalizedUsername = username.trim().toLowerCase();
     localStorage.setItem('token', token);
     localStorage.setItem('isLoggedIn', 'true');
     localStorage.setItem('userEmail', normalizedUsername);
     localStorage.setItem('userUsername', normalizedUsername);
+
+    if (password) {
+      this.storePassword(normalizedUsername, password);
+    }
   }
 
   logout() {

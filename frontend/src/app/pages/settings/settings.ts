@@ -99,34 +99,23 @@ export class SettingsComponent implements OnInit {
         this.verifyError = '';
         this.isVerifying = true;
 
-        const loginCandidates = Array.from(new Set([
-            this.username,
-            this.email.includes('@') ? this.email : ''
-        ].map((value) => value.trim()).filter((value) => !!value)));
-
-        const tryLogin = (index: number) => {
-            if (index >= loginCandidates.length) {
-                this.isVerifying = false;
-                this.verifyError = 'Incorrect password. Please try again.';
-                return;
-            }
-
-            this.authService.login(loginCandidates[index], password).subscribe({
-                next: () => {
+        this.authService.verifyPassword(this.username, password).subscribe({
+            next: () => {
+                this.authService.getProfile(this.username).subscribe((profile) => {
+                    this.applyProfile(profile);
                     this.isVerified = true;
                     this.showVerifyModal = false;
                     this.verifyPassword = '';
                     this.saveError = '';
                     this.verifyError = '';
                     this.isVerifying = false;
-                },
-                error: () => {
-                    tryLogin(index + 1);
-                }
-            });
-        };
-
-        tryLogin(0);
+                });
+            },
+            error: () => {
+                this.isVerifying = false;
+                this.verifyError = 'Incorrect password. Please try again.';
+            }
+        });
     }
 
     closeModal() {
