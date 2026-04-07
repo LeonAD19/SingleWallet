@@ -41,12 +41,14 @@ public class PlaidService {
     }
 
     /**
-     * Create a Link token for Plaid Link initialization
-     * This token is used on the frontend to open Plaid Link
+     * Create a Link token for Plaid Link initialization.
+     * Caller passes the email pulled from the JWT principal — never a path
+     * variable or request body field — so a user can only ever create a link
+     * token for themselves.
      */
-    public String createLinkToken(String username) throws IOException {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+    public String createLinkToken(String email) throws IOException {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
         LinkTokenCreateRequestUser linkUser = new LinkTokenCreateRequestUser()
                 .clientUserId(user.getId().toString());
@@ -77,10 +79,10 @@ public class PlaidService {
      * This is called after user successfully links their bank via Plaid Link
      */
     @Transactional
-    public PlaidItem exchangePublicToken(String publicToken, String username, 
+    public PlaidItem exchangePublicToken(String publicToken, String email,
                                          String institutionId, String institutionName) throws IOException {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
         ItemPublicTokenExchangeRequest request = new ItemPublicTokenExchangeRequest()
                 .clientId(plaidConfig.getClientId())
@@ -110,11 +112,12 @@ public class PlaidService {
     }
 
     /**
-     * Get all accounts for a user from Plaid
+     * Get all accounts for the authenticated user from Plaid.
+     * Email is from the JWT principal — caller cannot read another user's data.
      */
-    public List<PlaidAccountDto> getAccountsForUser(String username) throws IOException {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+    public List<PlaidAccountDto> getAccountsForEmail(String email) throws IOException {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
         List<PlaidItem> plaidItems = plaidItemRepository.findByUserAndIsActiveTrue(user);
         List<PlaidAccountDto> allAccounts = new ArrayList<>();
@@ -170,10 +173,10 @@ public class PlaidService {
     }
 
     /**
-     * Get balance for all user accounts
+     * Get balance for all accounts belonging to the authenticated user.
      */
-    public Double getTotalBalance(String username) throws IOException {
-        List<PlaidAccountDto> accounts = getAccountsForUser(username);
+    public Double getTotalBalanceForEmail(String email) throws IOException {
+        List<PlaidAccountDto> accounts = getAccountsForEmail(email);
         return accounts.stream()
                 .map(PlaidAccountDto::getCurrentBalance)
                 .filter(balance -> balance != null)
@@ -185,14 +188,15 @@ public class PlaidService {
      * Remove/deactivate a Plaid item (unlink bank)
      */
     @Transactional
-    public void removeItem(String itemId, String username) throws IOException {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+    public void removeItem(String itemId, String email) throws IOException {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
         PlaidItem plaidItem = plaidItemRepository.findByItemId(itemId)
                 .orElseThrow(() -> new RuntimeException("Plaid item not found: " + itemId));
 
-        // Verify the item belongs to the user
+        // Defense in depth: even though identity is from the JWT, double-check
+        // that the item being removed actually belongs to the authenticated user.
         if (!plaidItem.getUser().getId().equals(user.getId())) {
             throw new RuntimeException("Unauthorized: Item does not belong to user");
         }
@@ -218,11 +222,11 @@ public class PlaidService {
     }
 
     /**
-     * Get all linked institutions for a user
+     * Get all linked institutions for the authenticated user.
      */
-    public List<PlaidItem> getLinkedInstitutions(String username) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+    public List<PlaidItem> getLinkedInstitutionsForEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
         return plaidItemRepository.findByUserAndIsActiveTrue(user);
     }
 }
