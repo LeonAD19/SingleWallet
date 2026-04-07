@@ -60,6 +60,11 @@ public class SecurityConfig {
                 .requestMatchers("/api/chase/**").permitAll()
                 .requestMatchers("/api/bankofamerica/**").permitAll()
                 .requestMatchers("/api/wallet/**").permitAll()
+                // Plaid health check is the only Plaid endpoint that's public.
+                // All other /api/plaid/** and /api/bank-accounts/** endpoints require
+                // JWT — identity is derived from the authenticated principal in the
+                // controller, never from a URL path variable or request body.
+                .requestMatchers("/api/plaid/health").permitAll()
                 // H2 Console for development
                 .requestMatchers("/h2-console/**").permitAll()
                 // Require authentication for JWT
