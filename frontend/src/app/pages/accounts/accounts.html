@@ -84,16 +84,18 @@
             <section class="expense-summary-card">
                 <h2 class="middle-title">Summary</h2>
                 <p class="summary-description">
-                    A summary of recent expenses from your transactions feed. Total recent spend: ${{ expenseSummaryTotal | number:'1.2-2' }}.
+                    Showing {{ expenseSummary.length }} of {{ movementCount }} recent money movements. Net movement: {{ expenseSummaryTotal >= 0 ? '+' : '-' }}${{ (expenseSummaryTotal >= 0 ? expenseSummaryTotal : -expenseSummaryTotal) | number:'1.2-2' }}.
                 </p>
 
                 <div class="expense-summary-list">
                     <article class="expense-item" *ngFor="let item of expenseSummary">
                         <div>
                             <p class="expense-merchant">{{ item.merchant }}</p>
-                            <p class="expense-meta">{{ item.category }}</p>
+                            <p class="expense-meta">{{ item.category }} · {{ item.date | date:'MMM d' }}</p>
                         </div>
-                        <span class="expense-amount">-${{ item.amount | number:'1.2-2' }}</span>
+                        <span class="expense-amount" [class.positive-amount]="item.direction === 'credit'">
+                            {{ item.direction === 'credit' ? '+' : '-' }}${{ item.amount | number:'1.2-2' }}
+                        </span>
                     </article>
                 </div>
 

@@ -26,7 +26,17 @@ interface ExpensePoint {
 interface ExpenseSummaryItem {
   merchant: string;
   category: string;
+  date: string;
   amount: number;
+  direction: 'credit' | 'debit';
+}
+
+interface MoneyMovement {
+  merchant: string;
+  date: string;
+  amount: number;
+  direction: 'credit' | 'debit';
+  category: string;
 }
 
 @Component({
@@ -37,6 +47,8 @@ interface ExpenseSummaryItem {
   styleUrl: './accounts.css',
 })
 export class AccountsComponent {
+  readonly movementPreviewCount = 3;
+
   readonly tabs: Array<{ id: AccountTab; label: string }> = [
     { id: 'credit-cards', label: 'Credit Cards' },
     { id: 'add-bank-card', label: 'Add Bank/Card' },
@@ -75,17 +87,49 @@ export class AccountsComponent {
     { label: 'Transport', amount: 200, color: '#9db34f' },
   ];
 
-  readonly expenseTrend: ExpensePoint[] = [
-    { label: 'Apr 4', amount: 6.85 },
-    { label: 'Apr 5', amount: 425 },
-    { label: 'Apr 6', amount: 46.49 },
-    { label: 'Apr 7', amount: 78.22 },
-  ];
-
-  readonly expenseSummary: ExpenseSummaryItem[] = [
-    { merchant: 'Travel Rewards Payment', category: 'Credit Card Payment', amount: 425 },
-    { merchant: 'Electricity Bill', category: 'Utilities', amount: 36.5 },
-    { merchant: 'Netflix Subscription', category: 'Entertainment', amount: 9.99 },
+  readonly moneyMovements: MoneyMovement[] = [
+    {
+      merchant: 'Netflix Subscription',
+      date: '2026-04-06',
+      amount: 9.99,
+      direction: 'debit',
+      category: 'Entertainment',
+    },
+    {
+      merchant: 'Electricity Bill',
+      date: '2026-04-06',
+      amount: 36.5,
+      direction: 'debit',
+      category: 'Utilities',
+    },
+    {
+      merchant: 'Dayforce',
+      date: '2026-04-05',
+      amount: 6398.9,
+      direction: 'credit',
+      category: 'Payroll',
+    },
+    {
+      merchant: 'Travel Rewards Payment',
+      date: '2026-04-05',
+      amount: 425,
+      direction: 'debit',
+      category: 'Credit Card Payment',
+    },
+    {
+      merchant: 'Emergency Fund Transfer',
+      date: '2026-04-04',
+      amount: 800,
+      direction: 'credit',
+      category: 'Internal Transfer',
+    },
+    {
+      merchant: 'Coffee Break',
+      date: '2026-04-04',
+      amount: 6.85,
+      direction: 'debit',
+      category: 'Dining',
+    },
   ];
 
   readonly moneyIn = 7198.9;
@@ -116,8 +160,44 @@ export class AccountsComponent {
     return this.spendingCategories.reduce((sum, category) => sum + category.amount, 0);
   }
 
+  get expenseTrend(): ExpensePoint[] {
+    const byDate = new Map<string, number>();
+
+    for (const movement of this.moneyMovements) {
+      const signedAmount = movement.direction === 'credit' ? movement.amount : -movement.amount;
+      byDate.set(movement.date, (byDate.get(movement.date) ?? 0) + signedAmount);
+    }
+
+    return Array.from(byDate.entries())
+      .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
+      .map(([date, amount]) => ({
+        label: this.formatDateLabel(date),
+        amount,
+      }));
+  }
+
+  get expenseSummary(): ExpenseSummaryItem[] {
+    return [...this.moneyMovements]
+      .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount)
+      .slice(0, this.movementPreviewCount)
+      .map((movement) => ({
+        merchant: movement.merchant,
+        category: movement.category,
+        date: movement.date,
+        amount: movement.amount,
+        direction: movement.direction,
+      }));
+  }
+
+  get movementCount(): number {
+    return this.moneyMovements.length;
+  }
+
   get expenseSummaryTotal(): number {
-    return this.expenseSummary.reduce((sum, item) => sum + item.amount, 0);
+    return this.expenseSummary.reduce(
+      (sum, item) => sum + (item.direction === 'credit' ? item.amount : -item.amount),
+      0,
+    );
   }
 
   get expensePolylinePoints(): string {
@@ -127,13 +207,16 @@ export class AccountsComponent {
     const padY = 16;
     const usableW = width - padX * 2;
     const usableH = height - padY * 2;
-    const max = Math.max(...this.expenseTrend.map((point) => point.amount), 1);
+    const values = this.expenseTrend.map((point) => point.amount);
+    const max = Math.max(...values, 0);
+    const min = Math.min(...values, 0);
+    const range = Math.max(max - min, 1);
     const step = this.expenseTrend.length > 1 ? usableW / (this.expenseTrend.length - 1) : 0;
 
     return this.expenseTrend
       .map((point, index) => {
         const x = padX + (step * index);
-        const y = padY + ((1 - point.amount / max) * usableH);
+        const y = padY + ((max - point.amount) / range * usableH);
         return `${x},${y}`;
       })
       .join(' ');
@@ -155,5 +238,15 @@ export class AccountsComponent {
 
   setActiveTab(tab: AccountTab): void {
     this.activeTab = tab;
+  }
+
+  private formatDateLabel(date: string): string {
+    const [year, month, day] = date.split('-').map(Number);
+
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month - 1, day)));
   }
 }

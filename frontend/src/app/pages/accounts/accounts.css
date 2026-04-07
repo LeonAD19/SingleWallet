@@ -193,6 +193,10 @@
     white-space: nowrap;
 }
 
+.expense-amount.positive-amount {
+    color: #3f9f64;
+}
+
 .go-transactions {
     margin-top: 12px;
     display: inline-flex;
