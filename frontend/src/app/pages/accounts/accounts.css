@@ -73,7 +73,7 @@
 
 .accounts-shell {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+    grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(280px, 0.85fr);
     gap: 24px;
     padding: 20px;
     border-radius: 28px;
@@ -83,6 +83,7 @@
 }
 
 .cards-column,
+.middle-column,
 .summary-column {
     min-width: 0;
 }
@@ -91,6 +92,122 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
+    max-width: 280px;
+}
+
+.middle-column {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 54px;
+}
+
+.expense-chart-card,
+.expense-summary-card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 10px 24px rgba(1, 50, 55, 0.06);
+    border: 1px solid rgba(1, 50, 55, 0.08);
+}
+
+.middle-title {
+    margin: 0 0 12px;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--primary-dark);
+}
+
+.expense-chart {
+    display: block;
+    width: 100%;
+    height: 130px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f7fbf7 0%, #ffffff 100%);
+}
+
+.expense-line {
+    fill: none;
+    stroke: #3f9f64;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.expense-x-axis {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.expense-x-axis span {
+    font-size: 11px;
+    color: var(--text-light);
+}
+
+.summary-description {
+    margin: 0 0 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-light);
+}
+
+.expense-summary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.expense-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid rgba(1, 50, 55, 0.08);
+}
+
+.expense-item:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.expense-merchant {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--login-text);
+}
+
+.expense-meta {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.expense-amount {
+    font-size: 13px;
+    font-weight: 700;
+    color: #cf5a4d;
+    white-space: nowrap;
+}
+
+.go-transactions {
+    margin-top: 12px;
+    display: inline-flex;
+    align-self: flex-start;
+    text-decoration: none;
+    color: var(--white);
+    background: var(--primary-dark);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.go-transactions:hover {
+    filter: brightness(1.08);
 }
 
 .accounts-tabs {
@@ -423,6 +540,10 @@
 
     .accounts-shell {
         grid-template-columns: 1fr;
+    }
+
+    .middle-column {
+        padding-top: 0;
     }
 
     .statistics-layout {

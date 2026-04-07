@@ -18,6 +18,17 @@ interface SpendingCategory {
   color: string;
 }
 
+interface ExpensePoint {
+  label: string;
+  amount: number;
+}
+
+interface ExpenseSummaryItem {
+  merchant: string;
+  category: string;
+  amount: number;
+}
+
 @Component({
   selector: 'app-accounts',
   standalone: true,
@@ -64,6 +75,19 @@ export class AccountsComponent {
     { label: 'Transport', amount: 200, color: '#9db34f' },
   ];
 
+  readonly expenseTrend: ExpensePoint[] = [
+    { label: 'Apr 4', amount: 6.85 },
+    { label: 'Apr 5', amount: 425 },
+    { label: 'Apr 6', amount: 46.49 },
+    { label: 'Apr 7', amount: 78.22 },
+  ];
+
+  readonly expenseSummary: ExpenseSummaryItem[] = [
+    { merchant: 'Travel Rewards Payment', category: 'Credit Card Payment', amount: 425 },
+    { merchant: 'Electricity Bill', category: 'Utilities', amount: 36.5 },
+    { merchant: 'Netflix Subscription', category: 'Entertainment', amount: 9.99 },
+  ];
+
   readonly moneyIn = 7198.9;
   readonly moneyOut = 478.34;
 
@@ -90,6 +114,29 @@ export class AccountsComponent {
 
   get totalSpend(): number {
     return this.spendingCategories.reduce((sum, category) => sum + category.amount, 0);
+  }
+
+  get expenseSummaryTotal(): number {
+    return this.expenseSummary.reduce((sum, item) => sum + item.amount, 0);
+  }
+
+  get expensePolylinePoints(): string {
+    const width = 340;
+    const height = 130;
+    const padX = 16;
+    const padY = 16;
+    const usableW = width - padX * 2;
+    const usableH = height - padY * 2;
+    const max = Math.max(...this.expenseTrend.map((point) => point.amount), 1);
+    const step = this.expenseTrend.length > 1 ? usableW / (this.expenseTrend.length - 1) : 0;
+
+    return this.expenseTrend
+      .map((point, index) => {
+        const x = padX + (step * index);
+        const y = padY + ((1 - point.amount / max) * usableH);
+        return `${x},${y}`;
+      })
+      .join(' ');
   }
 
   get chartGradient(): string {

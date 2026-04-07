@@ -7,26 +7,6 @@
         </div>
     </header>
 
-    <section class="summary-strip" aria-label="Account summary">
-        <article class="summary-metric">
-            <p class="summary-label">Total Balance</p>
-            <h2>${{ totalBalance | number:'1.2-2' }}</h2>
-            <p class="summary-copy">Across {{ linkedAccountCount }} linked accounts</p>
-        </article>
-
-        <article class="summary-metric">
-            <p class="summary-label summary-positive">Money In</p>
-            <h2 class="summary-positive">+${{ moneyIn | number:'1.2-2' }}</h2>
-            <p class="summary-copy">Payroll and transfers this week</p>
-        </article>
-
-        <article class="summary-metric">
-            <p class="summary-label summary-negative">Money Out</p>
-            <h2 class="summary-negative">-${{ moneyOut | number:'1.2-2' }}</h2>
-            <p class="summary-copy">2 posted charges ready to review</p>
-        </article>
-    </section>
-
     <section class="accounts-shell">
         <div class="cards-column">
             <nav class="accounts-tabs" aria-label="Account views">
@@ -81,6 +61,45 @@
                 </div>
             </ng-template>
         </div>
+
+        <section class="middle-column" aria-label="Expense insights">
+            <section class="expense-chart-card">
+                <h2 class="middle-title">Expense chart</h2>
+
+                <svg viewBox="0 0 340 130" class="expense-chart" role="img" aria-label="Recent expense line chart">
+                    <defs>
+                        <linearGradient id="expense-fill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#4ca771" stop-opacity="0.3"></stop>
+                            <stop offset="100%" stop-color="#4ca771" stop-opacity="0"></stop>
+                        </linearGradient>
+                    </defs>
+                    <polyline [attr.points]="expensePolylinePoints" class="expense-line"></polyline>
+                </svg>
+
+                <div class="expense-x-axis">
+                    <span *ngFor="let point of expenseTrend">{{ point.label }}</span>
+                </div>
+            </section>
+
+            <section class="expense-summary-card">
+                <h2 class="middle-title">Summary</h2>
+                <p class="summary-description">
+                    A summary of recent expenses from your transactions feed. Total recent spend: ${{ expenseSummaryTotal | number:'1.2-2' }}.
+                </p>
+
+                <div class="expense-summary-list">
+                    <article class="expense-item" *ngFor="let item of expenseSummary">
+                        <div>
+                            <p class="expense-merchant">{{ item.merchant }}</p>
+                            <p class="expense-meta">{{ item.category }}</p>
+                        </div>
+                        <span class="expense-amount">-${{ item.amount | number:'1.2-2' }}</span>
+                    </article>
+                </div>
+
+                <a class="go-transactions" href="/transactions">Go to transactions</a>
+            </section>
+        </section>
 
         <aside class="summary-column">
             <section class="summary-card">
