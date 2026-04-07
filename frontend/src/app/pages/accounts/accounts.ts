@@ -64,6 +64,9 @@ export class AccountsComponent {
     { label: 'Transport', amount: 200, color: '#9db34f' },
   ];
 
+  readonly moneyIn = 7198.9;
+  readonly moneyOut = 478.34;
+
   readonly todayLabel = new Intl.DateTimeFormat('en-US', {
     month: 'long',
     day: 'numeric',
@@ -79,6 +82,10 @@ export class AccountsComponent {
 
   get totalBalance(): number {
     return this.cards.reduce((sum, card) => sum + card.balance, 0);
+  }
+
+  get linkedAccountCount(): number {
+    return this.cards.length;
   }
 
   get totalSpend(): number {
