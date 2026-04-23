@@ -290,26 +290,6 @@ public class PlaidService {
     }
 
     /**
-     * Plaid deprecated the legacy `category` list in favour of `personal_finance_category`.
-     * Try the new field first; fall back to the old list so we work across both API versions.
-     */
-    private List<String> resolveCategories(Transaction txn) {
-        // Try new field first (current Plaid sandbox)
-        if (txn.getPersonalFinanceCategory() != null) {
-            String primary = txn.getPersonalFinanceCategory().getPrimary();
-            if (primary != null && !primary.isBlank()) {
-                return List.of(primary);
-            }
-        }
-        // Fall back to deprecated category list
-        List<String> legacy = txn.getCategory();
-        if (legacy != null && !legacy.isEmpty()) {
-            return legacy;
-        }
-        return null;
-    }
-
-    /**
      * Get all linked institutions for the authenticated user.
      */
     public List<PlaidItem> getLinkedInstitutionsForEmail(String email) {
