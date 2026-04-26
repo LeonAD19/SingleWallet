@@ -9,9 +9,21 @@
             <button type="button" class="ghost-btn">Search</button>
             <button type="button" class="ghost-btn">Date</button>
             <button type="button" class="ghost-btn">Filters</button>
-            <button type="button" class="primary-btn">+ Add</button>
+            <button type="button" class="primary-btn" (click)="syncFromPlaid()" [disabled]="isSyncing || isLoading">
+                {{ isSyncing ? 'Syncing...' : 'Sync Plaid' }}
+            </button>
         </div>
     </header>
+
+    <p *ngIf="isLoading" class="eyebrow">Loading backend transactions...</p>
+    <div *ngIf="syncMessage" class="status-banner status-info">{{ syncMessage }}</div>
+    <div
+        *ngIf="statusMessage"
+        class="status-banner"
+        [class.status-warning]="statusKind === 'warning'"
+        [class.status-error]="statusKind === 'error'">
+        {{ statusMessage }}
+    </div>
 
     <nav class="transactions-tabs" aria-label="Transactions views">
         <button

@@ -5,7 +5,23 @@
             <h1>My Cards</h1>
             <p class="subtitle">Here&apos;s your Credit Card overview.</p>
         </div>
+
+        <div class="add-bank-actions">
+            <button type="button" class="primary-action" (click)="syncFromPlaid()" [disabled]="isSyncing || isLoading">
+                {{ isSyncing ? 'Syncing...' : 'Sync Plaid Data' }}
+            </button>
+        </div>
     </header>
+
+    <p *ngIf="isLoading" class="subtitle">Loading backend account data...</p>
+    <div *ngIf="syncMessage" class="status-banner status-info">{{ syncMessage }}</div>
+    <div
+        *ngIf="statusMessage"
+        class="status-banner"
+        [class.status-warning]="statusKind === 'warning'"
+        [class.status-error]="statusKind === 'error'">
+        {{ statusMessage }}
+    </div>
 
     <section class="accounts-shell">
         <div class="cards-column">
@@ -55,8 +71,19 @@
                     </div>
 
                     <div class="add-bank-actions">
-                        <button type="button" class="primary-action">Connect bank</button>
+                        <button type="button" class="primary-action" (click)="syncFromPlaid()" [disabled]="isSyncing || isLoading">
+                            {{ isSyncing ? 'Syncing...' : 'Connect bank' }}
+                        </button>
                         <button type="button" class="secondary-action">Add credit card</button>
+                    </div>
+
+                    <div *ngIf="institutions.length" class="expense-summary-card">
+                        <h2 class="middle-title">Linked Institutions</h2>
+                        <div class="expense-summary-list">
+                            <article class="expense-item" *ngFor="let institution of institutions">
+                                <p class="expense-merchant">{{ institution }}</p>
+                            </article>
+                        </div>
                     </div>
                 </div>
             </ng-template>

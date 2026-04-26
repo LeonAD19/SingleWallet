@@ -34,6 +34,23 @@
     color: var(--text-light);
 }
 
+.status-banner {
+    border: 1px solid rgba(1, 50, 55, 0.15);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 13px;
+    background: #f6faf7;
+    color: #214f3b;
+}
+
+.status-banner.status-warning {
+    color: #8a6b0d;
+}
+
+.status-banner.status-error {
+    color: #b3342c;
+}
+
 .summary-strip {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -21,6 +21,42 @@
     color: var(--primary);
 }
 
+.status-warning {
+    color: #8a6b0d;
+}
+
+.status-error {
+    color: #b3342c;
+}
+
+.status-banner {
+    border: 1px solid rgba(1, 50, 55, 0.15);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #f6faf7;
+    color: #214f3b;
+}
+
+.status-banner.status-warning {
+    background: #fff8e8;
+    border-color: #f0d48c;
+    color: #8a6b0d;
+}
+
+.status-banner.status-error {
+    background: #fff0ef;
+    border-color: #efb3ad;
+    color: #b3342c;
+}
+
+.status-banner.status-info {
+    background: #eef8ff;
+    border-color: #afd7f3;
+    color: #1d5f86;
+}
+
 .transactions-header h1 {
     margin: 0;
     font-size: 32px;

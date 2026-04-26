@@ -1,5 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import {
+  Accounts,
+  StoredBankAccount,
+  StoredTransaction,
+} from '../../services/accounts';
+import { finalize, forkJoin, Observable, of, switchMap } from 'rxjs';
 
 type AccountTab = 'credit-cards' | 'add-bank-card';
 
@@ -46,7 +52,7 @@ interface MoneyMovement {
   templateUrl: './accounts.html',
   styleUrl: './accounts.css',
 })
-export class AccountsComponent {
+export class AccountsComponent implements OnInit {
   readonly movementPreviewCount = 3;
 
   readonly tabs: Array<{ id: AccountTab; label: string }> = [
@@ -54,7 +60,7 @@ export class AccountsComponent {
     { id: 'add-bank-card', label: 'Add Bank/Card' },
   ];
 
-  readonly cards: LinkedCard[] = [
+  readonly defaultCards: LinkedCard[] = [
     {
       name: 'Chase Checking',
       number: '1234 5678 3456 8901',
@@ -81,13 +87,7 @@ export class AccountsComponent {
     },
   ];
 
-  readonly spendingCategories: SpendingCategory[] = [
-    { label: 'Shopping', amount: 1245, color: '#d678be' },
-    { label: 'Food & Drinks', amount: 350, color: '#8c7fd4' },
-    { label: 'Transport', amount: 200, color: '#9db34f' },
-  ];
-
-  readonly moneyMovements: MoneyMovement[] = [
+  readonly defaultMovements: MoneyMovement[] = [
     {
       merchant: 'Netflix Subscription',
       date: '2026-04-06',
@@ -132,8 +132,15 @@ export class AccountsComponent {
     },
   ];
 
-  readonly moneyIn = 7198.9;
-  readonly moneyOut = 478.34;
+  cards: LinkedCard[] = [...this.defaultCards];
+  moneyMovements: MoneyMovement[] = [...this.defaultMovements];
+  institutions: string[] = [];
+
+  isLoading = false;
+  isSyncing = false;
+  statusMessage = '';
+  statusKind: 'none' | 'info' | 'warning' | 'error' = 'none';
+  syncMessage = '';
 
   readonly todayLabel = new Intl.DateTimeFormat('en-US', {
     month: 'long',
@@ -148,6 +155,12 @@ export class AccountsComponent {
 
   activeTab: AccountTab = 'credit-cards';
 
+  constructor(private accountsService: Accounts) {}
+
+  ngOnInit(): void {
+    this.loadPlaidSnapshot(false);
+  }
+
   get totalBalance(): number {
     return this.cards.reduce((sum, card) => sum + card.balance, 0);
   }
@@ -158,6 +171,34 @@ export class AccountsComponent {
 
   get totalSpend(): number {
     return this.spendingCategories.reduce((sum, category) => sum + category.amount, 0);
+  }
+
+  get spendingCategories(): SpendingCategory[] {
+    const categoryTotals = new Map<string, number>();
+    const colors = ['#d678be', '#8c7fd4', '#9db34f', '#4ea8de', '#f4a261', '#e76f51'];
+
+    for (const movement of this.moneyMovements) {
+      if (movement.direction === 'debit') {
+        const category = movement.category || 'Other';
+        categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + movement.amount);
+      }
+    }
+
+    const topCategories = Array.from(categoryTotals.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+
+    if (!topCategories.length) {
+      return [
+        { label: 'No spend yet', amount: 0, color: '#d1d5db' },
+      ];
+    }
+
+    return topCategories.map(([label, amount], index) => ({
+      label,
+      amount,
+      color: colors[index % colors.length],
+    }));
   }
 
   get expenseTrend(): ExpensePoint[] {
@@ -238,6 +279,130 @@ export class AccountsComponent {
 
   setActiveTab(tab: AccountTab): void {
     this.activeTab = tab;
+  }
+
+  syncFromPlaid(): void {
+    this.loadPlaidSnapshot(true);
+  }
+
+  private loadPlaidSnapshot(syncBeforeFetch: boolean): void {
+    if (syncBeforeFetch) {
+      this.isSyncing = true;
+      this.syncMessage = '';
+    }
+
+    this.isLoading = true;
+    this.statusMessage = '';
+    this.statusKind = 'none';
+
+    const sync$: Observable<unknown> = syncBeforeFetch
+      ? this.accountsService.syncBankAccounts().pipe(
+          switchMap(() => this.accountsService.syncTransactions()),
+        )
+      : of(null);
+
+    sync$
+      .pipe(
+        switchMap(() =>
+          forkJoin({
+            accounts: this.accountsService.getStoredBankAccounts(),
+            transactions: this.accountsService.getStoredTransactions(),
+            institutions: this.accountsService.getLinkedInstitutions(),
+          }),
+        ),
+        finalize(() => {
+          this.isLoading = false;
+          this.isSyncing = false;
+        }),
+      )
+      .subscribe({
+        next: ({ accounts, transactions, institutions }) => {
+          const accountRows = accounts?.accounts ?? [];
+          const transactionRows = transactions?.transactions ?? [];
+          const linkedInstitutions = institutions?.institutions ?? [];
+
+          this.cards = accountRows.map((account, index) => this.toLinkedCard(account, index));
+          this.moneyMovements = transactionRows.map((txn) => this.toMoneyMovement(txn));
+
+          this.institutions = linkedInstitutions
+            .filter((institution) => institution.isActive)
+            .map((institution) => institution.institutionName);
+
+          if (!accountRows.length && !transactionRows.length) {
+            this.setStatus('warning', 'No synced Plaid data found yet. Link a bank first, then click Sync Plaid Data.');
+          }
+
+          if (syncBeforeFetch && (accountRows.length || transactionRows.length)) {
+            this.syncMessage = 'Plaid data synced and loaded from backend.';
+          }
+        },
+        error: (error) => {
+          this.setStatusForError(error);
+          this.cards = [...this.defaultCards];
+          this.moneyMovements = [...this.defaultMovements];
+        },
+      });
+  }
+
+  private setStatus(
+    kind: 'none' | 'info' | 'warning' | 'error',
+    message: string,
+  ): void {
+    this.statusKind = kind;
+    this.statusMessage = message;
+  }
+
+  private setStatusForError(error: unknown): void {
+    const status = (error as { status?: number })?.status;
+    const isTimeout = (error as { name?: string })?.name === 'TimeoutError';
+
+    if (status === 401 || status === 403) {
+      this.setStatus('error', 'Session expired or not logged in. Please log in again.');
+      return;
+    }
+
+    if (status === 0 || isTimeout) {
+      this.setStatus('error', 'Backend unreachable or timed out. Please verify backend is running on port 8080.');
+      return;
+    }
+
+    this.setStatus('error', 'Unable to load Plaid account data right now. Showing local preview data.');
+  }
+
+  private toLinkedCard(account: StoredBankAccount, index: number): LinkedCard {
+    const gradients = [
+      'linear-gradient(135deg, #073f47 0%, #0f9ba8 100%)',
+      'linear-gradient(135deg, #0d0a57 0%, #5752a5 100%)',
+      'linear-gradient(135deg, #68150d 0%, #d86b56 100%)',
+      'linear-gradient(135deg, #113b1f 0%, #44a169 100%)',
+    ];
+
+    const mask = account.mask ? account.mask.toString().slice(-4) : '----';
+    const institution = account.institutionName || 'Linked Bank';
+
+    return {
+      name: `${institution} ${account.accountName || ''}`.trim(),
+      number: `**** **** **** ${mask}`,
+      network: (account.currency || 'USD').toUpperCase(),
+      description: `${account.accountName || 'Account'} · **** ${mask}`,
+      balance: account.balance ?? 0,
+      background: gradients[index % gradients.length],
+    };
+  }
+
+  private toMoneyMovement(txn: StoredTransaction): MoneyMovement {
+    const amount = Math.abs(txn.amount ?? 0);
+    const direction = txn.type === 'credit' || (txn.type !== 'debit' && (txn.amount ?? 0) < 0)
+      ? 'credit'
+      : 'debit';
+
+    return {
+      merchant: txn.description || 'Transaction',
+      date: txn.transactionDate,
+      amount,
+      direction,
+      category: txn.category || 'Other',
+    };
   }
 
   private formatDateLabel(date: string): string {

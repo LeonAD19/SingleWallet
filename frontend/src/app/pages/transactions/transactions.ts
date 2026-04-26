@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { Accounts, StoredBankAccount, StoredTransaction } from '../../services/accounts';
+import { finalize, forkJoin, Observable, of, switchMap } from 'rxjs';
 
 interface LinkedAccount {
   name: string;
@@ -26,10 +28,10 @@ interface TransactionItem {
   templateUrl: './transactions.html',
   styleUrl: './transactions.css',
 })
-export class TransactionsComponent {
+export class TransactionsComponent implements OnInit {
   readonly tabs = ['All', 'Receipts'];
 
-  readonly linkedAccounts: LinkedAccount[] = [
+  readonly defaultLinkedAccounts: LinkedAccount[] = [
     {
       name: 'Chase Checking',
       mask: '**** 4821',
@@ -50,7 +52,7 @@ export class TransactionsComponent {
     },
   ];
 
-  readonly transactions: TransactionItem[] = [
+  readonly defaultTransactions: TransactionItem[] = [
     {
       merchant: 'Netflix Subscription',
       date: '2026-04-06',
@@ -113,7 +115,25 @@ export class TransactionsComponent {
     },
   ];
 
-  readonly groupedTransactions = this.buildGroupedTransactions();
+  linkedAccounts: LinkedAccount[] = [...this.defaultLinkedAccounts];
+  transactions: TransactionItem[] = [...this.defaultTransactions];
+
+  isLoading = false;
+  isSyncing = false;
+  statusMessage = '';
+  statusKind: 'none' | 'info' | 'warning' | 'error' = 'none';
+  syncMessage = '';
+  private pendingUiGuard: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(private accountsService: Accounts) {}
+
+  ngOnInit(): void {
+    this.loadTransactions(false);
+  }
+
+  get groupedTransactions() {
+    return this.buildGroupedTransactions();
+  }
 
   get totalBalance(): number {
     return this.linkedAccounts.reduce((sum, account) => sum + account.balance, 0);
@@ -133,6 +153,159 @@ export class TransactionsComponent {
     return this.transactions
       .filter((transaction) => transaction.direction === 'debit')
       .reduce((sum, transaction) => sum + transaction.amount, 0);
+  }
+
+  syncFromPlaid(): void {
+    this.loadTransactions(true);
+  }
+
+  private loadTransactions(syncBeforeFetch: boolean): void {
+    if (syncBeforeFetch) {
+      this.isSyncing = true;
+      this.syncMessage = '';
+    }
+
+    this.isLoading = true;
+    this.statusMessage = '';
+    this.statusKind = 'none';
+
+    if (this.pendingUiGuard) {
+      clearTimeout(this.pendingUiGuard);
+    }
+
+    // Final safety net: never leave the page in loading state forever.
+    this.pendingUiGuard = setTimeout(() => {
+      if (this.isLoading || this.isSyncing) {
+        this.isLoading = false;
+        this.isSyncing = false;
+        this.setStatus('error', 'Request timed out in UI. Please try again.');
+      }
+    }, 15000);
+
+    const sync$: Observable<unknown> = syncBeforeFetch
+      ? this.accountsService.syncBankAccounts().pipe(
+          switchMap(() => this.accountsService.syncTransactions()),
+        )
+      : of(null);
+
+    sync$
+      .pipe(
+        switchMap(() =>
+          forkJoin({
+            accounts: this.accountsService.getStoredBankAccounts(),
+            transactions: this.accountsService.getStoredTransactions(),
+          }),
+        ),
+        finalize(() => {
+          if (this.pendingUiGuard) {
+            clearTimeout(this.pendingUiGuard);
+            this.pendingUiGuard = null;
+          }
+          this.isLoading = false;
+          this.isSyncing = false;
+        }),
+      )
+      .subscribe({
+        next: ({ accounts, transactions }) => {
+          const accountRows = accounts?.accounts ?? [];
+          const transactionRows = transactions?.transactions ?? [];
+
+          // Always replace local placeholders with backend-derived rows, even when empty.
+          this.linkedAccounts = accountRows.map((account) => this.toLinkedAccount(account));
+          this.transactions = transactionRows.map((txn) => this.toTransactionItem(txn));
+
+          if (!accountRows.length && !transactionRows.length) {
+            this.setStatus(
+              'warning',
+              'No stored transactions found yet. Sync your linked Plaid accounts first.',
+            );
+          }
+
+          if (syncBeforeFetch && (accountRows.length || transactionRows.length)) {
+            this.syncMessage = 'Transactions refreshed from backend.';
+          }
+        },
+        error: (error) => {
+          this.setStatusForError(error);
+          this.linkedAccounts = [...this.defaultLinkedAccounts];
+          this.transactions = [...this.defaultTransactions];
+        },
+      });
+  }
+
+  private setStatus(
+    kind: 'none' | 'info' | 'warning' | 'error',
+    message: string,
+  ): void {
+    this.statusKind = kind;
+    this.statusMessage = message;
+  }
+
+  private setStatusForError(error: unknown): void {
+    const status = (error as { status?: number })?.status;
+    const isTimeout = (error as { name?: string })?.name === 'TimeoutError';
+
+    if (status === 401 || status === 403) {
+      this.setStatus('error', 'Session expired or not logged in. Please log in again.');
+      return;
+    }
+
+    if (status === 0 || isTimeout) {
+      this.setStatus('error', 'Backend unreachable or timed out. Please verify backend is running on port 8080.');
+      return;
+    }
+
+    this.setStatus('error', 'Unable to load transactions right now. Showing local preview data.');
+  }
+
+  private toLinkedAccount(account: StoredBankAccount): LinkedAccount {
+    const mask = account.mask ? account.mask.toString().slice(-4) : '----';
+
+    return {
+      name: `${account.institutionName || 'Linked Bank'} ${account.accountName || ''}`.trim(),
+      mask: `**** ${mask}`,
+      type: account.accountName || 'Bank account',
+      balance: account.balance ?? 0,
+    };
+  }
+
+  private toTransactionItem(txn: StoredTransaction): TransactionItem {
+    const direction = txn.type === 'credit' || (txn.type !== 'debit' && (txn.amount ?? 0) < 0)
+      ? 'credit'
+      : 'debit';
+
+    return {
+      merchant: txn.description || 'Transaction',
+      date: txn.transactionDate,
+      amount: Math.abs(txn.amount ?? 0),
+      direction,
+      category: txn.category || 'Other',
+      categoryIcon: this.iconForCategory(txn.category),
+      accountName: txn.accountName || 'Linked account',
+      status: 'Posted',
+    };
+  }
+
+  private iconForCategory(category: string | undefined): string {
+    const normalized = (category || '').toLowerCase();
+
+    if (normalized.includes('food') || normalized.includes('dining')) {
+      return '☕';
+    }
+
+    if (normalized.includes('transport') || normalized.includes('travel')) {
+      return '✈';
+    }
+
+    if (normalized.includes('payroll') || normalized.includes('income')) {
+      return '$';
+    }
+
+    if (normalized.includes('utility')) {
+      return '⚡';
+    }
+
+    return '•';
   }
 
   private buildGroupedTransactions() {
