@@ -21,9 +21,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 // @RestController: Tells spring to treat this class as a REST controller, which means it will handle HTTP requests and return JSON responses
-// @RequestMapping("/auth"): All endpoints in this controller will be prefixed with /auth, so the full paths will be /auth/register and /auth/login
+// @RequestMapping("/api/auth"): All endpoints in this controller will be prefixed with /api/auth, so the full paths will be /api/auth/register and /api/auth/login
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 public class AuthController {
     
     private final AuthService authService; // AuthService is injected into the controller to handle authentication operations
@@ -33,7 +33,7 @@ public class AuthController {
         this.authService = authService;
     }
 
-    @PostMapping("/register") // Handles POST requests to /auth/register for user registration
+    @PostMapping("/register") // Handles POST requests to /api/auth/register for user registration
     public ResponseEntity<String> register(@RequestBody RegisterRequestDto request) {
         try {
             authService.register(request.getUsername(), request.getFullName(), request.getEmail(), request.getPassword(), request.getPhone());
@@ -44,7 +44,7 @@ public class AuthController {
         }
     }
 
-    @PostMapping("/login") // Handles POST requests to /auth/login for user login
+    @PostMapping("/login") // Handles POST requests to /api/auth/login for user login
     public ResponseEntity<String> login(@RequestBody LoginRequestDto request) {
         try {
             String token = authService.login(request.getUsername(), request.getPassword());
