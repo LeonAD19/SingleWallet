@@ -1,0 +1,61 @@
+<div class="assistant-page">
+    <div class="page-header">
+        <h1>AI Assistant</h1>
+        <p class="subtitle">Ask questions about your finances and get plain-language guidance.</p>
+    </div>
+
+    <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+    <section class="chat-card">
+        <div class="chat-history" *ngIf="!historyLoading; else historyLoader">
+            <ng-container *ngIf="messages.length > 0; else emptyState">
+                <div class="message-row"
+                    *ngFor="let message of messages; trackBy: trackByIndex"
+                    [class.user-row]="message.role === 'user'"
+                    [class.assistant-row]="message.role === 'assistant'">
+                    <article class="message-bubble"
+                        [class.user-bubble]="message.role === 'user'"
+                        [class.assistant-bubble]="message.role === 'assistant'"
+                        [class.error-bubble]="message.isError">
+                        <p>{{ message.content }}</p>
+                        <span class="time-stamp">{{ formatTime(message.timestamp) }}</span>
+                    </article>
+                </div>
+            </ng-container>
+        </div>
+
+        <ng-template #historyLoader>
+            <div class="history-loader">
+                <span class="loader-dot"></span>
+                <span>Loading conversation...</span>
+            </div>
+        </ng-template>
+
+        <ng-template #emptyState>
+            <div class="empty-state">
+                <h2>Start a conversation</h2>
+                <p>Try asking: "How can I lower my monthly spending?"</p>
+            </div>
+        </ng-template>
+
+        <form class="composer" (ngSubmit)="sendMessage()">
+            <input
+                type="text"
+                name="draftMessage"
+                [(ngModel)]="draftMessage"
+                [disabled]="isLoading"
+                placeholder="Ask about spending, savings, or budgeting..."
+                autocomplete="off" />
+            <button type="submit" [disabled]="!draftMessage.trim() || isLoading">
+                {{ isLoading ? 'Sending...' : 'Send' }}
+            </button>
+        </form>
+
+        <div class="typing-indicator" *ngIf="isLoading">
+            <span class="loader-dot"></span>
+            <span class="loader-dot"></span>
+            <span class="loader-dot"></span>
+            <span class="typing-label">Assistant is typing...</span>
+        </div>
+    </section>
+</div>

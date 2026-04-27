@@ -1,0 +1,240 @@
+:host {
+    display: block;
+    padding: 1.5rem 2rem;
+}
+
+.assistant-page {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.page-header {
+    margin-bottom: 1rem;
+}
+
+.page-header h1 {
+    font-size: 1.7rem;
+    margin: 0 0 0.3rem;
+    color: var(--primary-dark);
+}
+
+.subtitle {
+    margin: 0;
+    color: var(--text-light);
+    font-size: 0.95rem;
+}
+
+.error-banner {
+    margin: 0 0 0.9rem;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    background: #fff4f4;
+    border: 1px solid #f2c6c6;
+    color: #8f2d2d;
+    font-size: 0.88rem;
+}
+
+.chat-card {
+    background: var(--white);
+    border-radius: 18px;
+    box-shadow: 0 2px 12px rgba(0, 50, 30, 0.08);
+    border: 1px solid #e3efe3;
+    padding: 1.1rem;
+}
+
+.chat-history {
+    height: 440px;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #f8fcf8 0%, #f3faf3 100%);
+    border: 1px solid #e5f1e5;
+    border-radius: 14px;
+    padding: 1rem;
+}
+
+.message-row {
+    display: flex;
+    margin-bottom: 0.8rem;
+}
+
+.user-row {
+    justify-content: flex-end;
+}
+
+.assistant-row {
+    justify-content: flex-start;
+}
+
+.message-bubble {
+    max-width: 76%;
+    border-radius: 14px;
+    padding: 0.65rem 0.85rem;
+    box-shadow: 0 1px 4px rgba(1, 50, 55, 0.08);
+}
+
+.message-bubble p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    color: var(--login-text);
+}
+
+.user-bubble {
+    background: #dff0df;
+    border: 1px solid #c4e5c4;
+}
+
+.assistant-bubble {
+    background: #ffffff;
+    border: 1px solid #d4e8d4;
+}
+
+.error-bubble {
+    border-color: #efb3b3;
+    background: #fff7f7;
+}
+
+.time-stamp {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.72rem;
+    color: #667a66;
+    text-align: right;
+}
+
+.empty-state {
+    height: 440px;
+    border-radius: 14px;
+    border: 1px dashed #cfe5cf;
+    background: #f8fcf8;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    padding: 0 2rem;
+}
+
+.empty-state h2 {
+    margin: 0 0 0.45rem;
+    color: var(--primary-dark);
+    font-size: 1.1rem;
+}
+
+.empty-state p {
+    margin: 0;
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+.composer {
+    margin-top: 1rem;
+    display: flex;
+    gap: 0.7rem;
+}
+
+.composer input {
+    flex: 1;
+    border: 1.5px solid #d1e8d1;
+    border-radius: 999px;
+    background: #f7fcf7;
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    outline: none;
+    color: var(--login-text);
+}
+
+.composer input:focus {
+    border-color: var(--primary);
+}
+
+.composer button {
+    border: none;
+    border-radius: 999px;
+    background: var(--primary-dark);
+    color: var(--white);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.72rem 1.15rem;
+    cursor: pointer;
+    min-width: 96px;
+}
+
+.composer button:hover:enabled {
+    filter: brightness(1.1);
+}
+
+.composer button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.typing-indicator,
+.history-loader {
+    display: flex;
+    align-items: center;
+    gap: 0.38rem;
+    margin-top: 0.75rem;
+    color: #456345;
+    font-size: 0.83rem;
+}
+
+.typing-label {
+    margin-left: 0.35rem;
+}
+
+.loader-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #5d8f5d;
+    animation: pulse 1s infinite ease-in-out;
+}
+
+.loader-dot:nth-child(2) {
+    animation-delay: 0.15s;
+}
+
+.loader-dot:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+@keyframes pulse {
+    0%,
+    100% {
+        transform: scale(0.7);
+        opacity: 0.5;
+    }
+
+    50% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@media (max-width: 768px) {
+    :host {
+        padding: 0;
+    }
+
+    .chat-card {
+        padding: 0.8rem;
+    }
+
+    .chat-history,
+    .empty-state {
+        height: 58vh;
+        min-height: 300px;
+    }
+
+    .message-bubble {
+        max-width: 88%;
+    }
+
+    .composer {
+        gap: 0.5rem;
+    }
+
+    .composer button {
+        min-width: 82px;
+        padding: 0.7rem 0.9rem;
+    }
+}
