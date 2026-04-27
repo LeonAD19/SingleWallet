@@ -109,6 +109,12 @@
     flex-direction: column;
 }
 
+.accounts-meta {
+    margin: -6px 0 12px;
+    font-size: 12px;
+    color: var(--text-light);
+}
+
 .accounts-body {
     display: flex;
     align-items: center;
@@ -195,6 +201,11 @@
     background: #dff0df;
 }
 
+.add-bank-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
 .add-icon {
     font-size: 26px;
     font-weight: 300;
@@ -260,6 +271,34 @@
 .txn-list {
     display: flex;
     flex-direction: column;
+}
+
+.txn-empty {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--text-light);
+}
+
+.sync-message,
+.sync-error {
+    margin: 12px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.sync-message {
+    color: var(--primary);
+}
+
+.sync-error {
+    color: #d94f4f;
+}
+
+.sync-debug {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #7a2f2f;
+    word-break: break-word;
 }
 
 .txn-item {
