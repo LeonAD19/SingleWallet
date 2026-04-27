@@ -18,7 +18,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
     List<ChatMessage> findByUserOrderByCreatedAtAsc(User user);
 
     // Most recent N first; service reverses to chronological before sending to Gemini.
-    List<ChatMessage> findTop20ByUserOrderByCreatedAtDesc(User user);
+    List<ChatMessage> findTop50ByUserOrderByCreatedAtDesc(User user);
 
     // Caller must be @Transactional — Spring Data requirement for derived deletes.
     void deleteByUser(User user);

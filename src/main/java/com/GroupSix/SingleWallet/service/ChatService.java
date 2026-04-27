@@ -71,9 +71,9 @@ public class ChatService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
-        // Load the last 20 messages for prompt context. Reversed so the model sees
+        // Load the last 50 messages for prompt context. Reversed so the model sees
         // them oldest-first.
-        List<ChatMessage> recent = chatMessageRepository.findTop20ByUserOrderByCreatedAtDesc(user);
+        List<ChatMessage> recent = chatMessageRepository.findTop50ByUserOrderByCreatedAtDesc(user);
         Collections.reverse(recent);
 
         StringBuilder history = new StringBuilder();
