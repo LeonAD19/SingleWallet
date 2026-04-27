@@ -1,0 +1,12 @@
+# application-local.properties is gitignored so secrets stay local.
+
+spring.datasource.url=jdbc:postgresql://YOUR_SUPABASE_HOST:5432/postgres
+spring.datasource.username=YOUR_DB_USER
+spring.datasource.password=YOUR_DB_PASSWORD
+
+gemini.api.key=YOUR_GEMINI_API_KEY
+gemini.api.url=https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent
+
+plaid.client-id=YOUR_PLAID_CLIENT_ID
+plaid.secret=YOUR_PLAID_SANDBOX_SECRET
+plaid.environment=sandbox

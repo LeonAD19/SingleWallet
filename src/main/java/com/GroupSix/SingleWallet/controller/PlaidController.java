@@ -35,7 +35,6 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/plaid")
-@CrossOrigin(origins = "*")
 public class PlaidController {
 
     private final PlaidService plaidService;

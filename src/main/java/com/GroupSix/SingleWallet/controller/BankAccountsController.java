@@ -22,7 +22,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/bank-accounts")
-@CrossOrigin(origins = "*")
 public class BankAccountsController {
 
     private final BankAccountsService bankAccountsService;
