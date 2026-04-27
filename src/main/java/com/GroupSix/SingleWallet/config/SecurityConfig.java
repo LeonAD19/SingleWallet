@@ -53,8 +53,8 @@ public class SecurityConfig {
                 .frameOptions(frame -> frame.sameOrigin())
             )
             .authorizeHttpRequests(auth -> auth
-                // /auth/register and /auth/login are public
-                .requestMatchers("/auth/**").permitAll()
+                // /api/auth/register and /api/auth/login are public
+                .requestMatchers("/api/auth/**").permitAll()
                 // Mock bank APIs - open for development/testing (disable in production)
                 .requestMatchers("/api/wellsfargo/**").permitAll()
                 .requestMatchers("/api/chase/**").permitAll()
