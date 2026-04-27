@@ -11,6 +11,13 @@ import com.GroupSix.SingleWallet.dto.UpdateUserProfileRequestDto;
 import com.GroupSix.SingleWallet.dto.UserProfileDto;
 import com.GroupSix.SingleWallet.model.User;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.Random;
+import java.util.UUID;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.GroupSix.SingleWallet.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -26,13 +33,16 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final EmailService emailService;
 
-    // Constructor for AuthService that takes UserRepository, PasswordEncoder, and JwtService as parameters,
+    // Constructor for AuthService that takes UserRepository, PasswordEncoder, JwtService, and EmailService as parameters,
     // allowing Spring to inject these dependencies when creating the service
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       JwtService jwtService, EmailService emailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.emailService = emailService;
     }
 
 // Method to handle user registration. It checks if the email or username is already in use, 
@@ -140,5 +150,39 @@ private UserProfileDto toProfileDto(User user) {
 private String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase();
     }
+
+@Transactional
+public void forgotPassword(String email) {
+    System.out.println(">>> FORGOT PASSWORD: looking up email=" + normalize(email));
+    User user = userRepository.findByEmail(normalize(email))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No account found with that email"));
+
+    String token = String.valueOf(100000 + new Random().nextInt(900000));
+    user.setResetToken(token);
+    user.setResetTokenExpiry(LocalDateTime.now().plusMinutes(5));
+    userRepository.save(user);
+    System.out.println(">>> FORGOT PASSWORD: token saved for " + normalize(email));
+
+    try {
+        emailService.sendPasswordResetEmail(user.getEmail(), token);
+    } catch (Exception e) {
+        System.err.println(">>> FORGOT PASSWORD EMAIL FAILED: " + e.getMessage());
+    }
+}
+
+public void resetPassword(String token, String newPassword) {
+    User user = userRepository.findByResetToken(token)
+            .orElseThrow(() -> new RuntimeException("Invalid or expired reset token"));
+
+    if (user.getResetTokenExpiry() == null || LocalDateTime.now().isAfter(user.getResetTokenExpiry())) {
+        throw new RuntimeException("Reset token has expired");
+    }
+
+    user.setPassword(passwordEncoder.encode(newPassword));
+    user.setResetToken(null);
+    user.setResetTokenExpiry(null);
+    userRepository.save(user);
+}
+    
 
 }
