@@ -79,6 +79,25 @@ export interface ExchangePublicTokenResponse {
   message: string;
 }
 
+export interface TransferRequest {
+  fromPlaidAccountId: string;
+  toPlaidAccountId: string;
+  amount: number;
+  note?: string;
+}
+
+export interface TransferResponse {
+  message: string;
+  transfer: {
+    message: string;
+    fromPlaidAccountId: string;
+    toPlaidAccountId: string;
+    amount: number;
+    fromBalance: number;
+    toBalance: number;
+  };
+}
+
 export interface PlaidSyncResult {
   bankAccounts: SyncResponse;
   transactions: SyncResponse;
@@ -230,6 +249,12 @@ export class TransactionsService {
       transactions: this.getTransactions(forceRefresh),
       plaidAccounts: this.getPlaidAccounts(forceRefresh),
     });
+  }
+
+  transferBetweenAccounts(payload: TransferRequest): Observable<TransferResponse> {
+    return this.http.post<TransferResponse>(`${this.transactionsApiUrl}/transfer`, payload).pipe(
+      tap(() => this.invalidateWalletCache())
+    );
   }
 
   invalidateWalletCache(): void {

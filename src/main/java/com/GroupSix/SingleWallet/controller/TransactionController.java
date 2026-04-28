@@ -17,8 +17,11 @@
  */
 package com.GroupSix.SingleWallet.controller;
 
+import com.GroupSix.SingleWallet.dto.TransferRequestDto;
+import com.GroupSix.SingleWallet.dto.TransferResponseDto;
 import com.GroupSix.SingleWallet.dto.TransactionResponseDto;
 import com.GroupSix.SingleWallet.service.TransactionService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -121,6 +124,32 @@ public class TransactionController {
             error.put("error", "Failed to fetch transactions for account");
             error.put("message", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    @PostMapping("/transfer")
+    public ResponseEntity<Map<String, Object>> transferBetweenAccounts(
+            @Valid @RequestBody TransferRequestDto request,
+            Authentication auth) {
+        try {
+            String email = auth.getName();
+            TransferResponseDto transfer = transactionService.transferBetweenAccounts(
+                    email,
+                    request.getFromPlaidAccountId(),
+                    request.getToPlaidAccountId(),
+                    request.getAmount(),
+                    request.getNote()
+            );
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("message", transfer.getMessage());
+            response.put("transfer", transfer);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", "Transfer failed");
+            error.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
         }
     }
 }
