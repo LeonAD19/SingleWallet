@@ -9,7 +9,9 @@
             <button type="button" class="ghost-btn">Search</button>
             <button type="button" class="ghost-btn">Date</button>
             <button type="button" class="ghost-btn">Filters</button>
-            <button type="button" class="primary-btn">+ Add</button>
+            <button type="button" class="primary-btn" (click)="syncPlaidTransactions()" [disabled]="isSyncingPlaid">
+                {{ isSyncingPlaid ? 'Syncing...' : 'Sync Plaid' }}
+            </button>
         </div>
     </header>
 
@@ -25,6 +27,10 @@
 
     <section *ngIf="isLoading" class="state-message">Loading transactions...</section>
     <section *ngIf="!isLoading && errorMessage" class="state-message error-message">{{ errorMessage }}</section>
+    <section *ngIf="!isLoading && syncMessage" class="state-message sync-message">{{ syncMessage }}</section>
+    <section *ngIf="!isLoading && debugFailureDetail" class="state-message debug-message">
+        Debug: {{ debugFailureDetail }}
+    </section>
 
     <ng-container *ngIf="!isLoading && !errorMessage">
         <section class="summary-grid" aria-label="Transaction summary">

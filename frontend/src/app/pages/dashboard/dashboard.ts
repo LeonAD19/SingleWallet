@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Observable, forkJoin, of, throwError } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { Observable, Subject, forkJoin, of, throwError } from 'rxjs';
+import { catchError, finalize, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import {
   BankAccountResponseDto,
   TransactionResponseDto,
@@ -15,40 +15,52 @@ import {
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   userName: string = '';
   linkedAccountsCount = 0;
   totalBalance = 0;
+  hasLinkedPlaidItem = false;
   isConnectingPlaid = false;
   syncMessage = '';
   syncError = '';
   syncDebugDetail = '';
+  private readonly destroy$ = new Subject<void>();
 
   transactions: Array<{ name: string; date: string; amount: number; type: 'credit' | 'debit' }> = [];
 
-  monthlyExpenses = [
-    { month: 'Dec', amount: 1240 },
-    { month: 'Jan', amount: 980 },
-    { month: 'Feb', amount: 1560 },
-    { month: 'Mar', amount: 820 },
-  ];
+  monthlyExpenses: Array<{ month: string; amount: number }> = [];
 
   get maxExpense(): number {
-    return Math.max(...this.monthlyExpenses.map(e => e.amount));
+    const max = Math.max(...this.monthlyExpenses.map((expense) => expense.amount), 0);
+    return max > 0 ? max : 1;
   }
 
   barHeight(amount: number): number {
+    if (amount <= 0) {
+      return 0;
+    }
+
     return Math.round((amount / this.maxExpense) * 100);
   }
 
-  constructor(private readonly transactionsService: TransactionsService) {
+  constructor(
+    private readonly transactionsService: TransactionsService,
+    private readonly ngZone: NgZone
+  ) {
     const email = localStorage.getItem('userEmail') || '';
     this.userName = email.split('@')[0] || 'User';
     this.userName = this.userName.charAt(0).toUpperCase() + this.userName.slice(1);
   }
 
   ngOnInit(): void {
+    this.isConnectingPlaid = false;
     this.loadDashboardData();
+    this.loadPlaidConnectionState();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   get today(): string {
@@ -69,38 +81,54 @@ export class DashboardComponent implements OnInit {
     this.syncError = '';
     this.syncDebugDetail = '';
 
-    this.withStage('create-link-token', this.transactionsService.createLinkToken())
+    this.withStage('plaid-accounts-check', this.transactionsService.getPlaidAccounts())
       .pipe(
-        switchMap(({ linkToken }) => this.withStage('plaid-link', this.openPlaidLink(linkToken))),
-        switchMap(({ publicToken, institutionId, institutionName }) =>
-          this.withStage(
-            'exchange-public-token',
-            this.transactionsService.exchangePublicToken({
-              publicToken,
-              institutionId,
-              institutionName,
-            })
-          )
-        ),
-        switchMap(() => this.withStage('bank-accounts-sync', this.transactionsService.syncBankAccounts())),
-        switchMap(() => this.withStage('transactions-sync', this.transactionsService.syncTransactions())),
-        switchMap(() => this.withStage('read-stored-data', this.fetchDashboardData())),
+        tap((plaidAccounts) => {
+          this.hasLinkedPlaidItem = plaidAccounts.totalAccounts > 0;
+        }),
+        switchMap((plaidAccounts) => {
+          if (plaidAccounts.totalAccounts > 0) {
+            return this.runSyncAndRefresh().pipe(
+              map((data) => ({ data, successMessage: 'Plaid data synced.' }))
+            );
+          }
+
+          return this.withStage('create-link-token', this.transactionsService.createLinkToken()).pipe(
+            switchMap(({ linkToken }) => this.withStage('plaid-link', this.openPlaidLink(linkToken))),
+            switchMap(({ publicToken, institutionId, institutionName }) =>
+              this.withStage(
+                'exchange-public-token',
+                this.transactionsService.exchangePublicToken({
+                  publicToken,
+                  institutionId,
+                  institutionName,
+                })
+              )
+            ),
+            switchMap(() => this.runSyncAndRefresh()),
+            map((data) => ({ data, successMessage: 'Plaid connected and synced.' }))
+          );
+        }),
         catchError((error) => {
           const stageError = this.toStageError('plaid-connect-flow', error);
           this.syncError = `Failed at ${stageError.stage}.`;
           this.syncDebugDetail = stageError.message;
-          this.isConnectingPlaid = false;
           return of(null);
+        }),
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.isConnectingPlaid = false;
         })
       )
-      .subscribe((data) => {
-        if (!data) {
+      .subscribe((result) => {
+        if (!result) {
           return;
         }
 
+        const { data, successMessage } = result;
         this.applyDashboardData(data.accounts.accounts, data.transactions.transactions);
-        this.syncMessage = 'Plaid connected and synced.';
-        this.isConnectingPlaid = false;
+        this.hasLinkedPlaidItem = this.linkedAccountsCount > 0 || this.hasLinkedPlaidItem;
+        this.syncMessage = successMessage;
       });
   }
 
@@ -115,10 +143,24 @@ export class DashboardComponent implements OnInit {
             accounts: { accounts: [], totalAccounts: 0 },
             transactions: { transactions: [], totalTransactions: 0 },
           });
-        })
+        }),
+        takeUntil(this.destroy$)
       )
       .subscribe(({ accounts, transactions }) => {
         this.applyDashboardData(accounts.accounts, transactions.transactions);
+      });
+  }
+
+  private loadPlaidConnectionState(): void {
+    this.withStage('plaid-accounts-check', this.transactionsService.getPlaidAccounts())
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          this.hasLinkedPlaidItem = response.totalAccounts > 0;
+        },
+        error: () => {
+          this.hasLinkedPlaidItem = this.linkedAccountsCount > 0;
+        },
       });
   }
 
@@ -127,6 +169,13 @@ export class DashboardComponent implements OnInit {
       accounts: this.withStage('bank-accounts-read', this.transactionsService.getBankAccounts()),
       transactions: this.withStage('transactions-read', this.transactionsService.getTransactions()),
     });
+  }
+
+  private runSyncAndRefresh() {
+    return this.withStage('bank-accounts-sync', this.transactionsService.syncBankAccounts()).pipe(
+      switchMap(() => this.withStage('transactions-sync', this.transactionsService.syncTransactions())),
+      switchMap(() => this.withStage('read-stored-data', this.fetchDashboardData()))
+    );
   }
 
   private withStage<T>(stage: string, source: Observable<T>): Observable<T> {
@@ -179,6 +228,7 @@ export class DashboardComponent implements OnInit {
   ): void {
     this.linkedAccountsCount = accounts.length;
     this.totalBalance = accounts.reduce((sum, account) => sum + (account.balance ?? 0), 0);
+    this.monthlyExpenses = this.buildMonthlyExpenses(transactions);
 
     this.transactions = transactions.slice(0, 5).map((transaction) => {
       const type = transaction.type?.toLowerCase() === 'credit' ? 'credit' : 'debit';
@@ -189,6 +239,46 @@ export class DashboardComponent implements OnInit {
         type,
       };
     });
+  }
+
+  private buildMonthlyExpenses(
+    transactions: TransactionResponseDto[]
+  ): Array<{ month: string; amount: number }> {
+    const now = new Date();
+    const months: Array<{ key: string; month: string; amount: number }> = [];
+
+    for (let index = 3; index >= 0; index--) {
+      const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      months.push({
+        key,
+        month: date.toLocaleString('en-US', { month: 'short' }),
+        amount: 0,
+      });
+    }
+
+    const totalsByMonth = new Map<string, number>();
+    for (const transaction of transactions) {
+      const date = new Date(transaction.transactionDate);
+      if (Number.isNaN(date.getTime())) {
+        continue;
+      }
+
+      const isDebit =
+        transaction.type?.toLowerCase() === 'debit' || (transaction.amount ?? 0) > 0;
+      if (!isDebit) {
+        continue;
+      }
+
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const running = totalsByMonth.get(monthKey) ?? 0;
+      totalsByMonth.set(monthKey, running + Math.abs(transaction.amount ?? 0));
+    }
+
+    return months.map((month) => ({
+      month: month.month,
+      amount: totalsByMonth.get(month.key) ?? 0,
+    }));
   }
 
   private formatDisplayDate(isoDate: string): string {
@@ -221,15 +311,19 @@ export class DashboardComponent implements OnInit {
             publicToken: string,
             metadata: { institution?: { institution_id?: string; name?: string } }
           ) => {
-            observer.next({
-              publicToken,
-              institutionId: metadata?.institution?.institution_id || 'unknown_institution',
-              institutionName: metadata?.institution?.name || 'Unknown Institution',
+            this.ngZone.run(() => {
+              observer.next({
+                publicToken,
+                institutionId: metadata?.institution?.institution_id || 'unknown_institution',
+                institutionName: metadata?.institution?.name || 'Unknown Institution',
+              });
+              observer.complete();
             });
-            observer.complete();
           },
           onExit: () => {
-            observer.error(new Error('Plaid Link closed'));
+            this.ngZone.run(() => {
+              observer.error(new Error('Plaid Link closed'));
+            });
           },
         });
 
