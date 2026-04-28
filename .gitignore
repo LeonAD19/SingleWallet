@@ -34,3 +34,5 @@ build/
 
 ### Environment variables
 application-local.properties
+application.properties
+

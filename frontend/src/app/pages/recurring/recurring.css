@@ -1,56 +1,126 @@
 .recurring-page {
-    max-width: 720px;
-    margin: 0 auto;
+  max-width: 760px;
+  margin: 0 auto;
 }
 
 .recurring-page h1 {
-    font-size: 26px;
-    font-weight: 700;
-    color: var(--login-text);
-    margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--login-text);
+  margin: 0 0 6px;
 }
 
 .subtitle {
-    font-size: 14px;
-    color: var(--text-light);
-    margin: 0 0 28px;
+  font-size: 14px;
+  color: var(--text-light);
+  margin: 0 0 28px;
 }
 
 .card {
-    background: var(--white);
-    color: var(--primary-dark);
-    padding: 24px 20px;
-    border-radius: 14px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  background: var(--white);
+  color: var(--primary-dark);
+  padding: 24px 20px;
+  border-radius: 14px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
-.recurring-status-card {
-    border-left: 5px solid var(--primary);
+.recurring-card {
+  border-left: 5px solid var(--primary);
 }
 
 .eyebrow {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--primary);
-    margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin: 0 0 12px;
 }
 
-.recurring-status-card h2 {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--login-text);
-    margin: 0 0 14px;
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+select,
+input {
+  border: 1px solid #d3d9e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--login-text);
+  background: #fff;
+}
+
+.schedule-button {
+  border: none;
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+}
+
+.schedule-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.status {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.status.error {
+  color: #b42318;
+}
+
+.status.success {
+  color: #067647;
 }
 
 .description {
-    font-size: 15px;
-    line-height: 1.7;
-    color: var(--text);
-    margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0 0 14px;
 }
 
-.description:last-child {
-    margin-bottom: 0;
+.schedules-card {
+  margin-top: 16px;
+}
+
+.schedules-card h2 {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+
+.schedules-card ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.schedules-card li {
+  color: var(--text);
+  margin-bottom: 7px;
+}
+
+@media (max-width: 720px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
 }
