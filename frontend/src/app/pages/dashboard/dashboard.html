@@ -12,7 +12,7 @@
         <!-- Top-left: Total Balance -->
         <div class="card balance-card">
             <p class="card-label">Total Balance</p>
-            <h2 class="balance-amount">$22,423.70</h2>
+            <h2 class="balance-amount">${{ totalBalance | number:'1.2-2' }}</h2>
             <p class="balance-meta">{{ today }} &middot; {{ currentTime }}</p>
 
             <div class="action-row">
@@ -41,6 +41,7 @@
         <!-- Top-right: Linked Accounts -->
         <div class="card accounts-card">
             <p class="card-label">Linked Accounts</p>
+            <p class="accounts-meta">{{ linkedAccountsCount }} synced account{{ linkedAccountsCount === 1 ? '' : 's' }}</p>
 
             <div class="accounts-body">
                 <!-- Stacked debit cards -->
@@ -56,11 +57,16 @@
                 </div>
 
                 <!-- Add bank button to the right -->
-                <button class="add-bank-btn">
+                <button class="add-bank-btn" (click)="connectToPlaid()" [disabled]="isConnectingPlaid">
                     <span class="add-icon">+</span>
-                    <span>Add bank</span>
+                    <span>
+                        {{ isConnectingPlaid ? 'Syncing...' : (hasLinkedPlaidItem ? 'Sync data' : 'Connect to Plaid') }}
+                    </span>
                 </button>
             </div>
+            <p *ngIf="syncMessage" class="sync-message">{{ syncMessage }}</p>
+            <p *ngIf="syncError" class="sync-error">{{ syncError }}</p>
+            <p *ngIf="syncError && syncDebugDetail" class="sync-debug">Debug: {{ syncDebugDetail }}</p>
         </div>
 
         <!-- Bottom-left: Expenses Overview -->
@@ -93,6 +99,7 @@
                         number:'1.2-2' }}
                     </span>
                 </div>
+                <p *ngIf="transactions.length === 0" class="txn-empty">No synced transactions yet.</p>
             </div>
         </div>
 
