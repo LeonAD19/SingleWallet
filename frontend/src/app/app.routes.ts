@@ -9,6 +9,7 @@ import { RecurringComponent } from './pages/recurring/recurring';
 import { SettingsComponent } from './pages/settings/settings';
 import { NavbarComponent } from './components/navbar/navbar';
 import { authGuard } from './guards/auth-guard';
+import { walletDataResolver } from './resolvers/wallet-data.resolver';
 
 export const routes: Routes = [
     { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -19,12 +20,14 @@ export const routes: Routes = [
         component: NavbarComponent,
         canActivate: [authGuard],
         children:[
-            { path: 'dashboard', component: DashboardComponent},
+            { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+            { path: 'dashboard', component: DashboardComponent, resolve: { walletData: walletDataResolver }},
             { path: 'accounts', component: AccountsComponent},
-            { path: 'transactions', component: TransactionsComponent},
+            { path: 'transactions', component: TransactionsComponent, resolve: { walletData: walletDataResolver }},
             { path: 'transfer', component: TransferComponent},
             { path: 'recurring', component: RecurringComponent},
             { path: 'settings', component: SettingsComponent},
         ]
-    }
+    },
+    { path: '**', redirectTo: 'login' }
 ];
