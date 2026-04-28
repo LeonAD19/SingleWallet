@@ -1,17 +1,65 @@
 <section class="transfers-page">
-    <h1>Transfer</h1>
-    <p class="subtitle"></p>
+  <h1>Transfer</h1>
+  <p class="subtitle">Move money between two connected accounts.</p>
 
-    <div class="card transfer-status-card">
-        <p class="eyebrow">Coming Soon</p>
-        <h2>Page under construction</h2>
-        <p class="description">
-            Transfers let you move money between connected accounts in one place, making it easier to send funds where
-            they need to go without jumping between different banking apps.
-        </p>
-        <p class="description">
-            When this feature arrives, it will help bring together faster account-to-account movement, a simpler wallet
-            experience, and better control over how your money is managed.
-        </p>
+  <div class="card transfer-card" *ngIf="!isLoading; else loadingState">
+    <p class="eyebrow">Internal Transfer</p>
+
+    <p class="status error" *ngIf="errorMessage">{{ errorMessage }}</p>
+    <p class="status success" *ngIf="successMessage">{{ successMessage }}</p>
+
+    <div class="form-grid" *ngIf="accounts.length >= 2; else noAccountsState">
+      <label>
+        From account
+        <select [(ngModel)]="fromAccountId" name="fromAccountId">
+          <option *ngFor="let account of accounts" [value]="account.id">
+            {{ account.name }} ({{ account.institution }}) - ${{ account.balance | number:'1.2-2' }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        To account
+        <select [(ngModel)]="toAccountId" name="toAccountId">
+          <option *ngFor="let account of accounts" [value]="account.id">
+            {{ account.name }} ({{ account.institution }}) - ${{ account.balance | number:'1.2-2' }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        Amount
+        <input type="number" min="0.01" step="0.01" [(ngModel)]="amount" name="amount" placeholder="0.00" />
+      </label>
+
+      <label>
+        Note (optional)
+        <input type="text" maxlength="120" [(ngModel)]="note" name="note" placeholder="Example: Rent" />
+      </label>
     </div>
+
+    <ng-template #noAccountsState>
+      <p class="description">At least two linked accounts are required to make a transfer.</p>
+    </ng-template>
+
+    <button type="button" class="transfer-button" (click)="submitTransfer()" [disabled]="!canSubmit">
+      Transfer funds
+    </button>
+  </div>
+
+  <ng-template #loadingState>
+    <div class="card transfer-card">
+      <p class="description">Loading accounts...</p>
+    </div>
+  </ng-template>
+
+  <div class="card history-card" *ngIf="transferHistory.length > 0">
+    <h2>Recent transfers</h2>
+    <ul>
+      <li *ngFor="let record of transferHistory">
+        {{ record.timestamp | date:'MMM d, y, h:mm a' }}: ${{ record.amount | number:'1.2-2' }} from
+        {{ record.fromName }} to {{ record.toName }}
+      </li>
+    </ul>
+  </div>
 </section>

@@ -12,7 +12,7 @@
         <!-- Top-left: Total Balance -->
         <div class="card balance-card">
             <p class="card-label">Total Balance</p>
-            <h2 class="balance-amount">$22,423.70</h2>
+            <h2 class="balance-amount">${{ totalBalance | number:'1.2-2' }}</h2>
             <p class="balance-meta">{{ today }} &middot; {{ currentTime }}</p>
 
             <div class="action-row">
@@ -41,26 +41,33 @@
         <!-- Top-right: Linked Accounts -->
         <div class="card accounts-card">
             <p class="card-label">Linked Accounts</p>
+            <p class="accounts-meta">{{ linkedAccountsCount }} synced account{{ linkedAccountsCount === 1 ? '' : 's' }}</p>
 
             <div class="accounts-body">
-                <!-- Stacked debit cards -->
+                <!-- Single debit card showing first real account -->
                 <div class="debit-stack">
-                    <!-- Back card -->
                     <div class="debit-card debit-back"></div>
-                    <!-- Front card -->
                     <div class="debit-card debit-front">
                         <img class="chip" src="icons/chip.png" alt="chip" />
-                        <p class="card-number">1234 5678 3456 8901</p>
-                        <p class="card-brand">VISA</p>
+                        <p class="card-number">
+                            {{ firstAccount ? ('**** **** **** ' + firstAccount.mask) : '**** **** **** ****' }}
+                        </p>
+                        <p class="card-brand">{{ firstAccount?.accountName || 'No account' }}</p>
                     </div>
                 </div>
 
-                <!-- Add bank button to the right -->
-                <button class="add-bank-btn">
-                    <span class="add-icon">+</span>
-                    <span>Add bank</span>
-                </button>
+                <!-- Sync / Connect button -->
+                <div class="accounts-actions">
+                    <button class="add-bank-btn" (click)="connectToPlaid()" [disabled]="isConnectingPlaid">
+                        <span class="add-icon">+</span>
+                        <span>{{ isConnectingPlaid ? 'Syncing...' : (hasLinkedPlaidItem ? 'Sync data' : 'Add bank') }}</span>
+                    </button>
+                    <a class="view-all-link" routerLink="/accounts">View all</a>
+                </div>
             </div>
+            <p *ngIf="syncMessage" class="sync-message">{{ syncMessage }}</p>
+            <p *ngIf="syncError" class="sync-error">{{ syncError }}</p>
+            <p *ngIf="syncError && syncDebugDetail" class="sync-debug">Debug: {{ syncDebugDetail }}</p>
         </div>
 
         <!-- Bottom-left: Expenses Overview -->
@@ -93,6 +100,7 @@
                         number:'1.2-2' }}
                     </span>
                 </div>
+                <p *ngIf="transactions.length === 0" class="txn-empty">No synced transactions yet.</p>
             </div>
         </div>
 

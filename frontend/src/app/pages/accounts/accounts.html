@@ -21,27 +21,34 @@
             </nav>
 
             <div *ngIf="activeTab === 'credit-cards'; else addBankPanel" class="cards-panel">
-                <article
-                    *ngFor="let card of cards"
-                    class="credit-card"
-                    [style.background]="card.background">
-                    <div class="card-top">
-                        <span class="chip" aria-hidden="true">
-                            <span class="chip-detail"></span>
-                        </span>
-                        <span class="network">{{ card.network }}</span>
-                    </div>
-
-                    <p class="card-number">{{ card.number }}</p>
-
-                    <div class="card-footer">
-                        <div class="card-copy">
-                            <p class="card-name">{{ card.name }}</p>
-                            <p class="card-meta">{{ card.description }}</p>
+                <ng-container *ngIf="!isLoading && !errorMessage; else loadingOrError">
+                    <article
+                        *ngFor="let account of accounts"
+                        class="credit-card"
+                        [style.background]="'linear-gradient(135deg, #073f47 0%, #0f9ba8 100%)'">
+                        <div class="card-top">
+                            <span class="chip" aria-hidden="true">
+                                <span class="chip-detail"></span>
+                            </span>
+                            <span class="network">{{ account.institutionName || 'Bank' }}</span>
                         </div>
-                        <p class="card-balance">${{ card.balance | number:'1.2-2' }}</p>
-                    </div>
-                </article>
+
+                        <p class="card-number">**** {{ account.mask }}</p>
+
+                        <div class="card-footer">
+                            <div class="card-copy">
+                                <p class="card-name">{{ account.accountName || 'Linked Account' }}</p>
+                                <p class="card-meta">Plaid ID: {{ account.plaidAccountId }}</p>
+                            </div>
+                            <p class="card-balance">${{ account.balance | number:'1.2-2' }}</p>
+                        </div>
+                    </article>
+                    <div *ngIf="accounts.length === 0" class="state-message">No linked accounts found.</div>
+                </ng-container>
+                <ng-template #loadingOrError>
+                    <div *ngIf="isLoading" class="state-message">Loading accounts...</div>
+                    <div *ngIf="errorMessage" class="state-message error-message">{{ errorMessage }}</div>
+                </ng-template>
             </div>
 
             <ng-template #addBankPanel>
@@ -64,21 +71,36 @@
 
         <section class="middle-column" aria-label="Expense insights">
             <section class="expense-chart-card">
-                <h2 class="middle-title">Expense chart</h2>
-
-                <svg viewBox="0 0 340 130" class="expense-chart" role="img" aria-label="Recent expense line chart">
-                    <defs>
-                        <linearGradient id="expense-fill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#4ca771" stop-opacity="0.3"></stop>
-                            <stop offset="100%" stop-color="#4ca771" stop-opacity="0"></stop>
-                        </linearGradient>
-                    </defs>
-                    <polyline [attr.points]="expensePolylinePoints" class="expense-line"></polyline>
-                </svg>
-
-                <div class="expense-x-axis">
-                    <span *ngFor="let point of expenseTrend">{{ point.label }}</span>
+                <div class="chart-header">
+                    <h2 class="middle-title">Expense chart</h2>
+                    <div class="month-navigator">
+                        <button type="button" class="nav-btn" (click)="previousMonth()" aria-label="Previous month">←</button>
+                        <span class="month-label">{{ selectedMonthLabel }}</span>
+                        <button type="button" class="nav-btn" (click)="nextMonth()" aria-label="Next month">→</button>
+                    </div>
                 </div>
+
+                <div *ngIf="hasExpensesThisMonth; else noExpenses">
+                    <svg viewBox="0 0 340 130" class="expense-chart" role="img" aria-label="Recent expense line chart">
+                        <defs>
+                            <linearGradient id="expense-fill" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#4ca771" stop-opacity="0.3"></stop>
+                                <stop offset="100%" stop-color="#4ca771" stop-opacity="0"></stop>
+                            </linearGradient>
+                        </defs>
+                        <polyline [attr.points]="expensePolylinePoints" class="expense-line"></polyline>
+                    </svg>
+
+                    <div class="expense-x-axis">
+                        <span *ngFor="let point of expenseTrend">{{ point.label }}</span>
+                    </div>
+                </div>
+
+                <ng-template #noExpenses>
+                    <div class="no-expenses-message">
+                        <p>No expenses! Month of saving money. 💰</p>
+                    </div>
+                </ng-template>
             </section>
 
             <section class="expense-summary-card">

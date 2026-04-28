@@ -9,7 +9,9 @@
             <button type="button" class="ghost-btn">Search</button>
             <button type="button" class="ghost-btn">Date</button>
             <button type="button" class="ghost-btn">Filters</button>
-            <button type="button" class="primary-btn">+ Add</button>
+            <button type="button" class="primary-btn" (click)="syncPlaidTransactions()" [disabled]="isSyncingPlaid">
+                {{ isSyncingPlaid ? 'Syncing...' : 'Sync Plaid' }}
+            </button>
         </div>
     </header>
 
@@ -23,97 +25,118 @@
         </button>
     </nav>
 
-    <section class="summary-grid" aria-label="Transaction summary">
-        <article class="summary-card">
-            <p class="summary-label">Total balance</p>
-            <h2>${{ totalBalance | number:'1.2-2' }}</h2>
-            <span>Across {{ linkedAccounts.length }} linked accounts</span>
-        </article>
-
-        <article class="summary-card">
-            <p class="summary-label">Money in</p>
-            <h2 class="positive">+${{ moneyIn | number:'1.2-2' }}</h2>
-            <span>Payroll and transfers this week</span>
-        </article>
-
-        <article class="summary-card">
-            <p class="summary-label">Money out</p>
-            <h2 class="negative">-${{ moneyOut | number:'1.2-2' }}</h2>
-            <span>{{ postedTransactions }} posted charges ready to review</span>
-        </article>
+    <section *ngIf="isLoading" class="state-message">Loading transactions...</section>
+    <section *ngIf="!isLoading && errorMessage" class="state-message error-message">{{ errorMessage }}</section>
+    <section *ngIf="!isLoading && syncMessage" class="state-message sync-message">{{ syncMessage }}</section>
+    <section *ngIf="!isLoading && debugFailureDetail" class="state-message debug-message">
+        Debug: {{ debugFailureDetail }}
     </section>
 
-    <section class="ledger-shell">
-        <div class="ledger-toolbar">
-            <button type="button" class="account-filter">
-                All transactions
-                <span class="caret">⌄</span>
-            </button>
+    <ng-container *ngIf="!isLoading && !errorMessage">
+        <section class="summary-grid" aria-label="Transaction summary">
+            <article class="summary-card">
+                <p class="summary-label">Total balance</p>
+                <h2>${{ totalBalance | number:'1.2-2' }}</h2>
+                <span>Across {{ linkedAccounts.length }} linked accounts</span>
+            </article>
 
-            <div class="toolbar-actions">
-                <button type="button" class="ghost-btn compact">Edit multiple</button>
-                <button type="button" class="ghost-btn compact">Sort</button>
-                <button type="button" class="ghost-btn compact">Columns</button>
-            </div>
-        </div>
+            <article class="summary-card">
+                <p class="summary-label">Money in</p>
+                <h2 class="positive">+${{ moneyIn | number:'1.2-2' }}</h2>
+                <span>Incoming credits from Plaid synced transactions</span>
+            </article>
 
-        <div class="account-pills" aria-label="Linked accounts">
-            <div class="account-pill" *ngFor="let account of linkedAccounts">
-                <div class="account-pill-copy">
-                    <span class="account-pill-name">{{ account.name }}</span>
-                    <span class="account-pill-meta">{{ account.mask }} · {{ account.type }}</span>
+            <article class="summary-card">
+                <p class="summary-label">Money out</p>
+                <h2 class="negative">-${{ moneyOut | number:'1.2-2' }}</h2>
+                <span>{{ postedTransactions }} posted charges ready to review</span>
+            </article>
+        </section>
+
+        <section class="ledger-shell">
+            <div class="ledger-toolbar">
+                <button type="button" class="account-filter">
+                    {{ selectedAccountId ? 'Filtered account' : 'All transactions' }}
+                    <span class="caret">v</span>
+                </button>
+                <button type="button" class="ghost-btn compact" (click)="selectAllTransactions()">
+                    All transactions
+                </button>
+
+                <div class="toolbar-actions">
+                    <button type="button" class="ghost-btn compact">Edit multiple</button>
+                    <button type="button" class="ghost-btn compact">Sort</button>
+                    <button type="button" class="ghost-btn compact">Columns</button>
                 </div>
-                <span class="account-pill-balance">${{ account.balance | number:'1.2-2' }}</span>
-            </div>
-        </div>
-
-        <div class="table-head" aria-hidden="true">
-            <span>Merchant</span>
-            <span>Category</span>
-            <span>Account</span>
-            <span>Status</span>
-            <span class="amount-head">Amount</span>
-        </div>
-
-        <section class="day-group" *ngFor="let group of groupedTransactions">
-            <div class="day-header">
-                <h3>{{ group.date | date:'MMMM d, y' }}</h3>
-                <span [class.positive]="group.total > 0" [class.negative]="group.total < 0">
-                    {{ group.total > 0 ? '+' : '-' }}${{ (group.total > 0 ? group.total : -group.total) | number:'1.2-2' }}
-                </span>
             </div>
 
-            <article class="transaction-row" *ngFor="let transaction of group.items">
-                <div class="merchant-cell">
-                    <div class="merchant-icon" [class.credit-icon]="transaction.direction === 'credit'">
-                        {{ transaction.direction === 'credit' ? '↓' : '↑' }}
+            <div class="account-pills" aria-label="Linked accounts">
+                <button
+                    type="button"
+                    class="account-pill"
+                    *ngFor="let account of linkedAccounts"
+                    [class.active]="selectedAccountId === account.plaidAccountId"
+                    (click)="selectAccountTransactions(account.plaidAccountId)">
+                    <div class="account-pill-copy">
+                        <span class="account-pill-name">{{ account.name }}</span>
+                        <span class="account-pill-meta">{{ account.mask }} - {{ account.type }}</span>
                     </div>
-                    <div class="merchant-copy">
-                        <span class="merchant-name">{{ transaction.merchant }}</span>
-                        <span class="merchant-date">{{ transaction.date | date:'EEE, MMM d' }}</span>
-                    </div>
-                </div>
+                    <span class="account-pill-balance">${{ account.balance | number:'1.2-2' }}</span>
+                </button>
+            </div>
 
-                <div class="category-cell">
-                    <span class="category-icon">{{ transaction.categoryIcon }}</span>
-                    <span>{{ transaction.category }}</span>
-                </div>
+            <section *ngIf="isAccountLoading" class="state-message">Loading account transactions...</section>
 
-                <div class="account-cell">
-                    <span class="account-badge"></span>
-                    <span>{{ transaction.accountName }}</span>
-                </div>
+            <div class="table-head" aria-hidden="true">
+                <span>Merchant</span>
+                <span>Category</span>
+                <span>Account</span>
+                <span>Status</span>
+                <span class="amount-head">Amount</span>
+            </div>
 
-                <div class="status-cell">
-                    <span class="status-chip" [class.is-muted]="transaction.status === 'Scheduled'">
-                        {{ transaction.status }}
+            <section *ngIf="groupedTransactions.length === 0" class="state-message empty-message">
+                No synced transactions found.
+            </section>
+
+            <section class="day-group" *ngFor="let group of groupedTransactions">
+                <div class="day-header">
+                    <h3>{{ group.date | date:'MMMM d, y' }}</h3>
+                    <span [class.positive]="group.total > 0" [class.negative]="group.total < 0">
+                        {{ group.total > 0 ? '+' : '-' }}${{ (group.total > 0 ? group.total : -group.total) | number:'1.2-2' }}
                     </span>
                 </div>
 
-                <div class="amount-cell" [class.positive]="transaction.direction === 'credit'" [class.negative]="transaction.direction === 'debit'">
-                    {{ transaction.direction === 'credit' ? '+' : '-' }}${{ transaction.amount | number:'1.2-2' }}
-                </div>
-            </article>
+                <article class="transaction-row" *ngFor="let transaction of group.items">
+                    <div class="merchant-cell">
+                        <div class="merchant-icon" [class.credit-icon]="transaction.direction === 'credit'">
+                            {{ transaction.direction === 'credit' ? 'in' : 'out' }}
+                        </div>
+                        <div class="merchant-copy">
+                            <span class="merchant-name">{{ transaction.merchant }}</span>
+                            <span class="merchant-date">{{ transaction.date | date:'EEE, MMM d' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="category-cell">
+                        <span class="category-icon">{{ transaction.categoryIcon }}</span>
+                        <span>{{ transaction.category }}</span>
+                    </div>
+
+                    <div class="account-cell">
+                        <span class="account-badge"></span>
+                        <span>{{ transaction.accountName }}</span>
+                    </div>
+
+                    <div class="status-cell">
+                        <span class="status-chip">{{ transaction.status }}</span>
+                    </div>
+
+                    <div class="amount-cell" [class.positive]="transaction.direction === 'credit'" [class.negative]="transaction.direction === 'debit'">
+                        {{ transaction.direction === 'credit' ? '+' : '-' }}${{ transaction.amount | number:'1.2-2' }}
+                    </div>
+                </article>
+            </section>
         </section>
-    </section>
+    </ng-container>
 </section>

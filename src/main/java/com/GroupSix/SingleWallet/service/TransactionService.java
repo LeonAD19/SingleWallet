@@ -17,6 +17,7 @@
 package com.GroupSix.SingleWallet.service;
 
 import com.GroupSix.SingleWallet.dto.PlaidTransactionDto;
+import com.GroupSix.SingleWallet.dto.TransferResponseDto;
 import com.GroupSix.SingleWallet.dto.TransactionResponseDto;
 import com.GroupSix.SingleWallet.model.Bank_Accounts;
 import com.GroupSix.SingleWallet.model.PlaidItem;
@@ -34,6 +35,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class TransactionService {
@@ -176,5 +178,88 @@ public class TransactionService {
             result.add(TransactionResponseDto.from(txn));
         }
         return result;
+    }
+
+    /**
+     * Create an internal transfer between two of the authenticated user's linked
+     * accounts. Persists the balance updates plus two transaction rows:
+     * - debit on source account (positive amount)
+     * - credit on destination account (negative amount)
+     */
+    @Transactional
+    public TransferResponseDto transferBetweenAccounts(String email,
+                                                       String fromPlaidAccountId,
+                                                       String toPlaidAccountId,
+                                                       Double amount,
+                                                       String note) {
+        if (fromPlaidAccountId == null || toPlaidAccountId == null) {
+            throw new RuntimeException("Both source and destination accounts are required");
+        }
+        if (fromPlaidAccountId.equals(toPlaidAccountId)) {
+            throw new RuntimeException("Source and destination accounts must be different");
+        }
+        if (amount == null || amount <= 0) {
+            throw new RuntimeException("Transfer amount must be greater than zero");
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
+
+        Bank_Accounts fromAccount = bankAccountsRepository.findByPlaidAccountId(fromPlaidAccountId)
+                .orElseThrow(() -> new RuntimeException("Source account not found"));
+        Bank_Accounts toAccount = bankAccountsRepository.findByPlaidAccountId(toPlaidAccountId)
+                .orElseThrow(() -> new RuntimeException("Destination account not found"));
+
+        if (!fromAccount.getUser().getId().equals(user.getId())
+                || !toAccount.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("Unauthorized: account does not belong to user");
+        }
+
+        double fromBalance = fromAccount.getBalance() != null ? fromAccount.getBalance() : 0.0;
+        double toBalance = toAccount.getBalance() != null ? toAccount.getBalance() : 0.0;
+
+        if (fromBalance < amount) {
+            throw new RuntimeException("Insufficient funds in source account");
+        }
+
+        fromAccount.setBalance(fromBalance - amount);
+        toAccount.setBalance(toBalance + amount);
+        bankAccountsRepository.save(fromAccount);
+        bankAccountsRepository.save(toAccount);
+
+        String detail = note != null && !note.trim().isEmpty()
+                ? "Internal transfer: " + note.trim()
+                : "Internal transfer";
+
+        Transaction debitTxn = new Transaction();
+        debitTxn.setUser(user);
+        debitTxn.setBankAccount(fromAccount);
+        debitTxn.setPlaidTransactionId("manual-transfer-debit-" + UUID.randomUUID());
+        debitTxn.setAmount(amount);
+        debitTxn.setDescription(detail);
+        debitTxn.setCategory("Transfer");
+        debitTxn.setTransactionDate(LocalDate.now());
+        debitTxn.setType("debit");
+        transactionRepository.save(debitTxn);
+
+        Transaction creditTxn = new Transaction();
+        creditTxn.setUser(user);
+        creditTxn.setBankAccount(toAccount);
+        creditTxn.setPlaidTransactionId("manual-transfer-credit-" + UUID.randomUUID());
+        creditTxn.setAmount(-amount);
+        creditTxn.setDescription(detail);
+        creditTxn.setCategory("Transfer");
+        creditTxn.setTransactionDate(LocalDate.now());
+        creditTxn.setType("credit");
+        transactionRepository.save(creditTxn);
+
+        TransferResponseDto response = new TransferResponseDto();
+        response.setMessage("Transfer completed");
+        response.setFromPlaidAccountId(fromPlaidAccountId);
+        response.setToPlaidAccountId(toPlaidAccountId);
+        response.setAmount(amount);
+        response.setFromBalance(fromAccount.getBalance());
+        response.setToBalance(toAccount.getBalance());
+        return response;
     }
 }

@@ -16,7 +16,6 @@ import com.GroupSix.SingleWallet.dto.ChatResponseDto;
 import com.GroupSix.SingleWallet.model.ChatMessage;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,7 +30,6 @@ import java.util.List;
 // @CrossOrigin(origins = "*"): Allows the frontend (running on a different origin) to call these endpoints during development
 @RestController
 @RequestMapping("/api/chat")
-@CrossOrigin(origins = "*")
 public class ChatController {
 
     // ChatService is injected into the controller to handle the actual chat processing and history operations
@@ -45,6 +43,13 @@ public class ChatController {
     // POST /api/chat/send: Accepts a user message, forwards it to the AI assistant, and returns the assistant's reply
     @PostMapping("/send")
     public ResponseEntity<ChatResponseDto> sendMessage(@RequestBody ChatRequestDto request, Authentication authentication) {
+        
+        if (request.getMessage() == null || request.getMessage().isBlank()) {
+            return ResponseEntity.badRequest().body(
+                new ChatResponseDto("Message cannot be empty",
+                java.time.LocalDateTime.now().toString()));
+}
+
         try {
             // Pull the authenticated user's identifier so the service can scope the request per user
             String userId = authentication.getName();
