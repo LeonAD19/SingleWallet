@@ -61,6 +61,8 @@ input {
   font-size: 14px;
   color: var(--login-text);
   background: #fff;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .transfer-button {

@@ -70,7 +70,7 @@
 
 .action-row {
     display: flex;
-    gap: 10px;
+    /* gap: 10px; */
     margin-top: auto;
 }
 
@@ -175,6 +175,27 @@
     margin: 0;
     font-style: italic;
     letter-spacing: 1px;
+}
+
+.accounts-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.view-all-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    text-decoration: none;
+    opacity: 0.7;
+    transition: opacity 0.15s;
+}
+
+.view-all-link:hover {
+    opacity: 1;
+    text-decoration: underline;
 }
 
 .add-bank-btn {

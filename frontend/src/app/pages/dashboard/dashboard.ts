@@ -1,5 +1,6 @@
 import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Observable, Subject, forkJoin, of, throwError } from 'rxjs';
 import { catchError, finalize, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import {
@@ -11,7 +12,7 @@ import {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -24,6 +25,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   syncMessage = '';
   syncError = '';
   syncDebugDetail = '';
+  firstAccount: BankAccountResponseDto | null = null;
   private readonly destroy$ = new Subject<void>();
 
   transactions: Array<{ name: string; date: string; amount: number; type: 'credit' | 'debit' }> = [];
@@ -228,6 +230,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ): void {
     this.linkedAccountsCount = accounts.length;
     this.totalBalance = accounts.reduce((sum, account) => sum + (account.balance ?? 0), 0);
+    this.firstAccount = accounts.length > 0 ? accounts[0] : null;
     this.monthlyExpenses = this.buildMonthlyExpenses(transactions);
 
     this.transactions = transactions.slice(0, 5).map((transaction) => {

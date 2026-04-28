@@ -1,16 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { TransactionsService, BankAccountResponseDto, TransactionResponseDto } from '../../services/transactions';
 
 type AccountTab = 'credit-cards' | 'add-bank-card';
-
-interface LinkedCard {
-  name: string;
-  number: string;
-  network: string;
-  description: string;
-  balance: number;
-  background: string;
-}
 
 interface SpendingCategory {
   label: string;
@@ -46,94 +39,29 @@ interface MoneyMovement {
   templateUrl: './accounts.html',
   styleUrl: './accounts.css',
 })
-export class AccountsComponent {
+export class AccountsComponent implements OnInit {
   readonly movementPreviewCount = 3;
+  readonly categoryColors: { [key: string]: string } = {
+    'FOOD_AND_DRINK': '#8c7fd4',
+    'ENTERTAINMENT': '#d678be',
+    'TRANSPORTATION': '#9db34f',
+    'SHOPPING': '#e8a5c7',
+    'UTILITIES': '#6ba3d4',
+    'TRANSFER': '#a8d5ba',
+  };
 
   readonly tabs: Array<{ id: AccountTab; label: string }> = [
     { id: 'credit-cards', label: 'Credit Cards' },
     { id: 'add-bank-card', label: 'Add Bank/Card' },
   ];
 
-  readonly cards: LinkedCard[] = [
-    {
-      name: 'Chase Checking',
-      number: '1234 5678 3456 8901',
-      network: 'VISA',
-      description: 'Primary checking · **** 4821',
-      balance: 5678.9,
-      background: 'linear-gradient(135deg, #073f47 0%, #0f9ba8 100%)',
-    },
-    {
-      name: 'Wells Fargo Savings',
-      number: '1234 5678 3456 4567',
-      network: 'VISA',
-      description: 'High yield savings · **** 9302',
-      balance: 6398.9,
-      background: 'linear-gradient(135deg, #0d0a57 0%, #5752a5 100%)',
-    },
-    {
-      name: 'Bank of America Rewards',
-      number: '1234 5678 3456 9012',
-      network: 'VISA',
-      description: 'Travel rewards · **** 1157',
-      balance: 10345.9,
-      background: 'linear-gradient(135deg, #68150d 0%, #d86b56 100%)',
-    },
-  ];
+  // Plaid-linked accounts (dynamic)
+  accounts: BankAccountResponseDto[] = [];
+  storedTransactions: TransactionResponseDto[] = [];
+  isLoading = true;
+  errorMessage = '';
 
-  readonly spendingCategories: SpendingCategory[] = [
-    { label: 'Shopping', amount: 1245, color: '#d678be' },
-    { label: 'Food & Drinks', amount: 350, color: '#8c7fd4' },
-    { label: 'Transport', amount: 200, color: '#9db34f' },
-  ];
-
-  readonly moneyMovements: MoneyMovement[] = [
-    {
-      merchant: 'Netflix Subscription',
-      date: '2026-04-06',
-      amount: 9.99,
-      direction: 'debit',
-      category: 'Entertainment',
-    },
-    {
-      merchant: 'Electricity Bill',
-      date: '2026-04-06',
-      amount: 36.5,
-      direction: 'debit',
-      category: 'Utilities',
-    },
-    {
-      merchant: 'Dayforce',
-      date: '2026-04-05',
-      amount: 6398.9,
-      direction: 'credit',
-      category: 'Payroll',
-    },
-    {
-      merchant: 'Travel Rewards Payment',
-      date: '2026-04-05',
-      amount: 425,
-      direction: 'debit',
-      category: 'Credit Card Payment',
-    },
-    {
-      merchant: 'Emergency Fund Transfer',
-      date: '2026-04-04',
-      amount: 800,
-      direction: 'credit',
-      category: 'Internal Transfer',
-    },
-    {
-      merchant: 'Coffee Break',
-      date: '2026-04-04',
-      amount: 6.85,
-      direction: 'debit',
-      category: 'Dining',
-    },
-  ];
-
-  readonly moneyIn = 7198.9;
-  readonly moneyOut = 478.34;
+  selectedMonth: Date = new Date();
 
   readonly todayLabel = new Intl.DateTimeFormat('en-US', {
     month: 'long',
@@ -148,24 +76,125 @@ export class AccountsComponent {
 
   activeTab: AccountTab = 'credit-cards';
 
+  constructor(private readonly transactionsService: TransactionsService) {}
+
+  ngOnInit(): void {
+    this.loadData();
+  }
+
+  private loadData(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+    
+    forkJoin({
+      accounts: this.transactionsService.getBankAccounts(),
+      transactions: this.transactionsService.getTransactions(),
+    }).subscribe({
+      next: (response) => {
+        this.accounts = response.accounts.accounts;
+        this.storedTransactions = response.transactions.transactions;
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.errorMessage = 'Unable to load accounts and transactions.';
+        this.accounts = [];
+        this.storedTransactions = [];
+        this.isLoading = false;
+      },
+    });
+  }
+
+  setActiveTab(tab: AccountTab): void {
+    this.activeTab = tab;
+  }
+
+  get selectedMonthLabel(): string {
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'long',
+      year: 'numeric',
+    }).format(this.selectedMonth);
+  }
+
+  previousMonth(): void {
+    this.selectedMonth = new Date(this.selectedMonth.getFullYear(), this.selectedMonth.getMonth() - 1, 1);
+  }
+
+  nextMonth(): void {
+    this.selectedMonth = new Date(this.selectedMonth.getFullYear(), this.selectedMonth.getMonth() + 1, 1);
+  }
+
+  get hasExpensesThisMonth(): boolean {
+    return this.monthExpenses.length > 0;
+  }
+
+  private get monthExpenses(): TransactionResponseDto[] {
+    const year = this.selectedMonth.getFullYear();
+    const month = this.selectedMonth.getMonth() + 1;
+
+    return this.storedTransactions.filter((t) => {
+      const [tYear, tMonth] = t.transactionDate.split('-').map(Number);
+      return tYear === year && tMonth === month && t.type?.toLowerCase() === 'debit';
+    });
+  }
+
   get totalBalance(): number {
-    return this.cards.reduce((sum, card) => sum + card.balance, 0);
+    return this.accounts.reduce((sum, acc) => sum + (acc.balance ?? 0), 0);
   }
 
   get linkedAccountCount(): number {
-    return this.cards.length;
+    return this.accounts.length;
+  }
+
+  get moneyIn(): number {
+    return this.storedTransactions
+      .filter((t) => t.type?.toLowerCase() === 'credit')
+      .reduce((sum, t) => sum + (t.amount ?? 0), 0);
+  }
+
+  get moneyOut(): number {
+    return this.storedTransactions
+      .filter((t) => t.type?.toLowerCase() === 'debit')
+      .reduce((sum, t) => sum + Math.abs(t.amount ?? 0), 0);
+  }
+
+  get spendingCategories(): SpendingCategory[] {
+    const categoryMap = new Map<string, number>();
+    
+    this.storedTransactions.forEach((t) => {
+      if (t.type?.toLowerCase() === 'debit') {
+        const category = (t.category || 'Other').toUpperCase().replace(/\s+/g, '_');
+        categoryMap.set(category, (categoryMap.get(category) ?? 0) + Math.abs(t.amount ?? 0));
+      }
+    });
+
+    return Array.from(categoryMap.entries())
+      .map(([category, amount]) => ({
+        label: category.replace(/_/g, ' '),
+        amount,
+        color: this.categoryColors[category] || '#9db34f',
+      }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 5);
   }
 
   get totalSpend(): number {
-    return this.spendingCategories.reduce((sum, category) => sum + category.amount, 0);
+    return this.spendingCategories.reduce((sum, cat) => sum + cat.amount, 0);
   }
 
   get expenseTrend(): ExpensePoint[] {
+    const year = this.selectedMonth.getFullYear();
+    const month = this.selectedMonth.getMonth() + 1;
     const byDate = new Map<string, number>();
 
-    for (const movement of this.moneyMovements) {
-      const signedAmount = movement.direction === 'credit' ? movement.amount : -movement.amount;
-      byDate.set(movement.date, (byDate.get(movement.date) ?? 0) + signedAmount);
+    for (const transaction of this.storedTransactions) {
+      const [tYear, tMonth] = transaction.transactionDate.split('-').map(Number);
+      
+      if (tYear === year && tMonth === month) {
+        const signedAmount = transaction.type?.toLowerCase() === 'credit' 
+          ? transaction.amount 
+          : -(transaction.amount ?? 0);
+        byDate.set(transaction.transactionDate, (byDate.get(transaction.transactionDate) ?? 0) + signedAmount);
+      }
     }
 
     return Array.from(byDate.entries())
@@ -177,20 +206,20 @@ export class AccountsComponent {
   }
 
   get expenseSummary(): ExpenseSummaryItem[] {
-    return [...this.moneyMovements]
-      .sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount)
-      .slice(0, this.movementPreviewCount)
-      .map((movement) => ({
-        merchant: movement.merchant,
-        category: movement.category,
-        date: movement.date,
-        amount: movement.amount,
-        direction: movement.direction,
-      }));
+    return this.storedTransactions
+      .map((t) => ({
+        merchant: t.description || 'Transaction',
+        category: t.category || 'Uncategorized',
+        date: t.transactionDate,
+        amount: Math.abs(t.amount ?? 0),
+        direction: (t.type?.toLowerCase() === 'credit' ? 'credit' : 'debit') as 'credit' | 'debit',
+      }))
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, this.movementPreviewCount);
   }
 
   get movementCount(): number {
-    return this.moneyMovements.length;
+    return this.storedTransactions.length;
   }
 
   get expenseSummaryTotal(): number {
@@ -234,10 +263,6 @@ export class AccountsComponent {
     });
 
     return `conic-gradient(${segments.join(', ')})`;
-  }
-
-  setActiveTab(tab: AccountTab): void {
-    this.activeTab = tab;
   }
 
   private formatDateLabel(date: string): string {
