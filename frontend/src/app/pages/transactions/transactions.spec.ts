@@ -87,4 +87,15 @@ describe('TransactionsComponent', () => {
     expect(nativeElement.textContent).toContain('Netflix Subscription');
     expect(nativeElement.textContent).toContain('$5,678.90');
   });
+
+  it('should filter transactions by search query', () => {
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    const searchInput = nativeElement.querySelector('.search-input') as HTMLInputElement;
+    searchInput.value = 'netflix';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(nativeElement.textContent).toContain('Netflix Subscription');
+    expect(nativeElement.textContent).not.toContain('Dayforce');
+  });
 });

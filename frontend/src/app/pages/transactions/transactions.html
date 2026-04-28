@@ -6,7 +6,14 @@
         </div>
 
         <div class="header-actions">
-            <button type="button" class="ghost-btn">Search</button>
+            <input
+                type="search"
+                class="search-input"
+                placeholder="Search merchant, category, account, or date"
+                [(ngModel)]="searchQuery"
+                (ngModelChange)="onSearchChange()"
+                (input)="onSearchInput($event)"
+                aria-label="Search transactions" />
             <button type="button" class="ghost-btn">Date</button>
             <button type="button" class="ghost-btn">Filters</button>
             <button type="button" class="primary-btn" (click)="syncPlaidTransactions()" [disabled]="isSyncingPlaid">

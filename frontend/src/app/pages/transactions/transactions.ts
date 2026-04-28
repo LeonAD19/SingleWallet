@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import {
@@ -30,7 +31,7 @@ interface TransactionItem {
 @Component({
   selector: 'app-transactions',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './transactions.html',
   styleUrl: './transactions.css',
 })
@@ -40,6 +41,7 @@ export class TransactionsComponent implements OnInit {
   linkedAccounts: LinkedAccount[] = [];
   transactions: TransactionItem[] = [];
   groupedTransactions: Array<{ date: string; total: number; items: TransactionItem[] }> = [];
+  searchQuery = '';
   selectedAccountId: string | null = null;
   isAccountLoading = false;
   isSyncingPlaid = false;
@@ -49,6 +51,7 @@ export class TransactionsComponent implements OnInit {
   debugFailureStage = '';
   debugFailureDetail = '';
   private storedTransactions: TransactionResponseDto[] = [];
+  private activeTransactions: TransactionResponseDto[] = [];
 
   constructor(private readonly transactionsService: TransactionsService) {}
 
@@ -88,7 +91,8 @@ export class TransactionsComponent implements OnInit {
       next: ({ accounts, transactions }) => {
         this.linkedAccounts = accounts.map((account) => this.mapLinkedAccount(account));
         this.storedTransactions = transactions;
-        this.applyTransactions(transactions);
+        this.activeTransactions = transactions;
+        this.applyTransactions(transactions, false);
         this.isLoading = false;
       },
       error: (error) => {
@@ -135,7 +139,8 @@ export class TransactionsComponent implements OnInit {
 
     this.selectedAccountId = null;
     this.errorMessage = '';
-    this.applyTransactions(this.storedTransactions);
+    this.activeTransactions = this.storedTransactions;
+    this.rebuildView();
   }
 
   syncPlaidTransactions(showStatus: boolean = true): void {
@@ -162,7 +167,8 @@ export class TransactionsComponent implements OnInit {
           this.selectedAccountId = null;
           this.linkedAccounts = accounts.map((account) => this.mapLinkedAccount(account));
           this.storedTransactions = transactions;
-          this.applyTransactions(transactions);
+          this.activeTransactions = transactions;
+          this.applyTransactions(transactions, false);
           if (showStatus) {
             this.syncMessage = 'Plaid transactions synced.';
           }
@@ -192,7 +198,8 @@ export class TransactionsComponent implements OnInit {
       this.transactionsService.getTransactionsByAccount(plaidAccountId)
     ).subscribe({
       next: (response) => {
-        this.applyTransactions(response.transactions);
+        this.activeTransactions = response.transactions;
+        this.applyTransactions(response.transactions, false);
         this.isAccountLoading = false;
       },
       error: (error) => {
@@ -264,9 +271,37 @@ export class TransactionsComponent implements OnInit {
     return 'Unknown error';
   }
 
-  private applyTransactions(transactions: TransactionResponseDto[]): void {
-    this.transactions = transactions.map((transaction) => this.mapTransaction(transaction));
+  onSearchChange(): void {
+    this.rebuildView();
+  }
+
+  onSearchInput(event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    this.searchQuery = target?.value ?? '';
+    this.rebuildView();
+  }
+
+  private applyTransactions(
+    transactions: TransactionResponseDto[],
+    persistAsStoredTransactions: boolean = true
+  ): void {
+    if (persistAsStoredTransactions) {
+      this.storedTransactions = transactions;
+    }
+
+    this.transactions = transactions
+      .map((transaction) => this.mapTransaction(transaction))
+      .filter((transaction) => this.matchesSearch(transaction));
     this.groupedTransactions = this.buildGroupedTransactions();
+  }
+
+  private rebuildView(): void {
+    if (this.selectedAccountId) {
+      this.selectAccountTransactions(this.selectedAccountId);
+      return;
+    }
+
+    this.applyTransactions(this.activeTransactions, false);
   }
 
   private mapLinkedAccount(account: BankAccountResponseDto): LinkedAccount {
@@ -329,5 +364,25 @@ export class TransactionsComponent implements OnInit {
         ),
         items,
       }));
+  }
+
+  private matchesSearch(transaction: TransactionItem): boolean {
+    const query = this.normalizeSearch(this.searchQuery);
+    if (!query) {
+      return true;
+    }
+
+    const searchable = this.normalizeSearch([
+      transaction.merchant,
+      transaction.category,
+      transaction.accountName,
+      transaction.date,
+    ].join(' '));
+
+    return searchable.includes(query);
+  }
+
+  private normalizeSearch(value: string): string {
+    return value.trim().toLowerCase().replace(/\s+/g, ' ');
   }
 }
