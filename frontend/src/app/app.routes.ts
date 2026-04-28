@@ -10,6 +10,7 @@ import { TransactionsComponent } from './pages/transactions/transactions';
 import { TransferComponent } from './pages/transfers/transfers';
 import { RecurringComponent } from './pages/recurring/recurring';
 import { SettingsComponent } from './pages/settings/settings';
+import { AssistantComponent } from './pages/assistant/assistant';
 import { NavbarComponent } from './components/navbar/navbar';
 import { authGuard } from './guards/auth-guard';
 import { walletDataResolver } from './resolvers/wallet-data.resolver';
@@ -33,6 +34,7 @@ export const routes: Routes = [
             { path: 'transfer', component: TransferComponent},
             { path: 'recurring', component: RecurringComponent},
             { path: 'settings', component: SettingsComponent},
+            { path: 'assistant', component: AssistantComponent},
         ]
     },
     { path: '**', redirectTo: 'login' }

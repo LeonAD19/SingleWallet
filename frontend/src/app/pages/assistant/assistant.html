@@ -1,0 +1,120 @@
+<div class="assistant-page">
+    <div class="page-header">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="assistant-avatar">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>AI Assistant</h1>
+                    <p class="subtitle">Your personal financial guide</p>
+                </div>
+            </div>
+            <button 
+                *ngIf="messages.length > 0" 
+                class="clear-chat-btn"
+                (click)="clearChat()"
+                title="Clear conversation history">
+                🗑️ Clear Chat
+            </button>
+        </div>
+    </div>
+
+    <div class="content-layout">
+        <aside class="suggestions-panel" *ngIf="messages.length === 0 && !historyLoading">
+            <h3 class="panel-title">Try asking about:</h3>
+            <div class="prompt-grid">
+                <button 
+                    *ngFor="let prompt of suggestedPrompts" 
+                    class="prompt-chip"
+                    (click)="useSuggestedPrompt(prompt)"
+                    [disabled]="isLoading">
+                    {{ prompt }}
+                </button>
+            </div>
+        </aside>
+
+        <section class="chat-card">
+        <div class="chat-history">
+            <ng-container *ngIf="historyLoading">
+                <div class="history-loader">
+                    <span class="loader-dot"></span>
+                    <span class="loader-dot"></span>
+                    <span class="loader-dot"></span>
+                    <p>Loading previous conversations...</p>
+                </div>
+            </ng-container>
+
+            <ng-container *ngIf="!historyLoading && messages.length === 0">
+                <div class="empty-state">
+                    <div class="empty-icon">💬</div>
+                    <h2>No conversation history</h2>
+                    <p>Start a new conversation! I have access to your account balances and recent transactions.</p>
+                    <div class="example-questions">
+                        <p class="example-label">Example questions:</p>
+                        <ul>
+                            <li>"What's my balance across all accounts?"</li>
+                            <li>"How much did I spend this week?"</li>
+                            <li>"Show me my largest expenses"</li>
+                        </ul>
+                    </div>
+                </div>
+            </ng-container>
+
+            <ng-container *ngIf="!historyLoading && messages.length > 0">
+                <div *ngFor="let message of messages; trackBy: trackByIndex">
+                    <!-- Regular message bubbles -->
+                    <div *ngIf="message.role !== 'suggestions'"
+                        class="message-row"
+                        [class.user-row]="message.role === 'user'"
+                        [class.assistant-row]="message.role === 'assistant'">
+                        <article class="message-bubble"
+                            [class.user-bubble]="message.role === 'user'"
+                            [class.assistant-bubble]="message.role === 'assistant'"
+                            [class.error-bubble]="message.isError">
+                            <p [innerHTML]="formatMessageContent(message.content)"></p>
+                            <span class="time-stamp">{{ formatTime(message.timestamp) }}</span>
+                        </article>
+                    </div>
+                    
+                    <!-- Inline follow-up suggestions -->
+                    <div *ngIf="message.role === 'suggestions'" class="inline-suggestions">
+                        <p class="suggestions-label">💡 You might also ask:</p>
+                        <div class="suggestion-chips">
+                            <button 
+                                *ngFor="let suggestion of message.suggestions" 
+                                class="suggestion-chip"
+                                (click)="useSuggestedPrompt(suggestion)"
+                                type="button">
+                                {{ suggestion }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </ng-container>
+        </div>
+
+        <form class="composer" (ngSubmit)="sendMessage()">
+            <input
+                type="text"
+                name="draftMessage"
+                [(ngModel)]="draftMessage"
+                [disabled]="isLoading"
+                placeholder="Ask about spending, savings, or budgeting..."
+                autocomplete="off" />
+            <button type="submit" [disabled]="!draftMessage.trim() || isLoading">
+                {{ isLoading ? 'Sending...' : 'Send' }}
+            </button>
+        </form>
+
+        <div class="typing-indicator" *ngIf="isLoading">
+            <span class="loader-dot"></span>
+            <span class="loader-dot"></span>
+            <span class="loader-dot"></span>
+            <span class="typing-label">Assistant is typing...</span>
+        </div>
+    </section>
+    </div>
+</div>

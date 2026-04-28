@@ -11,6 +11,7 @@
     "test:story5": "ng test --watch=false --include \"src/story-tests/story5/register-story5.spec.ts\"",
     "test:story9": "ng test --watch=false --include \"src/story-tests/story9/settings-story9.spec.ts\"",
     "test:story14": "ng test --watch=false --include \"src/story-tests/story14/accounts-story14.spec.ts\"",
+    "test:story20": "ng test --watch=false --include \"src/story-tests/story20/assistant-story20.spec.ts\"",
     "test:Story14": "npm run test:story14",
     "test:stories": "ng test --watch=false --include \"src/story-tests/**/*.spec.ts\""
   },
