@@ -1,12 +1,27 @@
-# application-local.properties is gitignored so secrets stay local.
+# application-local.properties is gitignored so real secrets stay off GitHub.
 
-spring.datasource.url=jdbc:postgresql://YOUR_SUPABASE_HOST:5432/postgres
+# Supabase Postgres
+spring.datasource.url=jdbc:postgresql://YOUR_SUPABASE_HOST:5432/postgres?sslmode=require
 spring.datasource.username=YOUR_DB_USER
 spring.datasource.password=YOUR_DB_PASSWORD
 
-gemini.api.key=YOUR_GEMINI_API_KEY
-gemini.api.url=https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent
+# JWT signing key (generate with: openssl rand -hex 32)
+jwt.secret=YOUR_JWT_SECRET
 
+# Plaid (sandbox) — get keys at https://dashboard.plaid.com
 plaid.client-id=YOUR_PLAID_CLIENT_ID
 plaid.secret=YOUR_PLAID_SANDBOX_SECRET
 plaid.environment=sandbox
+plaid.redirect-uri=http://localhost:8080/plaid/oauth-redirect
+
+# Gmail SMTP — use a Gmail App Password, not your real account password
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=YOUR_GMAIL_ADDRESS
+spring.mail.password=YOUR_GMAIL_APP_PASSWORD
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+
+# Gemini AI — free key at https://aistudio.google.com/apikey
+gemini.api.key=YOUR_GEMINI_API_KEY
+gemini.api.url=https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent

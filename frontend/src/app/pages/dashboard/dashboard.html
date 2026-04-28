@@ -44,25 +44,26 @@
             <p class="accounts-meta">{{ linkedAccountsCount }} synced account{{ linkedAccountsCount === 1 ? '' : 's' }}</p>
 
             <div class="accounts-body">
-                <!-- Stacked debit cards -->
+                <!-- Single debit card showing first real account -->
                 <div class="debit-stack">
-                    <!-- Back card -->
                     <div class="debit-card debit-back"></div>
-                    <!-- Front card -->
                     <div class="debit-card debit-front">
                         <img class="chip" src="icons/chip.png" alt="chip" />
-                        <p class="card-number">1234 5678 3456 8901</p>
-                        <p class="card-brand">VISA</p>
+                        <p class="card-number">
+                            {{ firstAccount ? ('**** **** **** ' + firstAccount.mask) : '**** **** **** ****' }}
+                        </p>
+                        <p class="card-brand">{{ firstAccount?.accountName || 'No account' }}</p>
                     </div>
                 </div>
 
-                <!-- Add bank button to the right -->
-                <button class="add-bank-btn" (click)="connectToPlaid()" [disabled]="isConnectingPlaid">
-                    <span class="add-icon">+</span>
-                    <span>
-                        {{ isConnectingPlaid ? 'Opening Plaid...' : (hasLinkedPlaidItem ? 'Add bank' : 'Connect to Plaid') }}
-                    </span>
-                </button>
+                <!-- Sync / Connect button -->
+                <div class="accounts-actions">
+                    <button class="add-bank-btn" (click)="connectToPlaid()" [disabled]="isConnectingPlaid">
+                        <span class="add-icon">+</span>
+                        <span>{{ isConnectingPlaid ? 'Syncing...' : (hasLinkedPlaidItem ? 'Sync data' : 'Add bank') }}</span>
+                    </button>
+                    <a class="view-all-link" routerLink="/accounts">View all</a>
+                </div>
             </div>
             <p *ngIf="syncMessage" class="sync-message">{{ syncMessage }}</p>
             <p *ngIf="syncError" class="sync-error">{{ syncError }}</p>

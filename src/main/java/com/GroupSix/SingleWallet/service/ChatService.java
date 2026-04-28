@@ -22,6 +22,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -32,6 +34,8 @@ import java.util.Map;
 
 @Service
 public class ChatService {
+
+    private static final Logger log = LoggerFactory.getLogger(ChatService.class);
 
     @Value("${gemini.api.key}")
     private String apiKey;
@@ -44,21 +48,26 @@ public class ChatService {
 
     private final ChatMessageRepository chatMessageRepository;
     private final UserRepository userRepository;
+    private final BankingContextService bankingContextService;
 
     // Guardrail prompt — keeps the assistant focused on SingleWallet financial data
     // and prevents it from acting as a certified financial advisor.
-    private final String systemPrompt = "You are a helpful financial assistant for the SingleWallet app. "
-            + "You help users understand their spending, account balance, and transactions. "
-            + "Keep responses concise and friendly. "
-            + "Only reference the financial data provided to you in the context. "
-            + "Do not make up transaction data. "
-            + "If you do not have enough information to answer a question, let the user know. "
-            + "Do not provide specific investment advice or recommend particular financial products. "
-            + "You are not a certified financial advisor.";
+    private final String systemPrompt = "You are SingleWallet's personal finance assistant. "
+        + "You help users understand their spending, account balances, transactions, and any basic financial information. "
+        + "and offer practical guidance based on their real data. "
+        + "Tone: friendly, concise, and personable — like a knowledgeable friend, not a robot. "
+        + "Use the financial context provided to answer questions about specific balances, transactions or other financial details. "
+        + "For general questions (basic math, budgeting tips, 'what if' projections, financial concepts or helpful tips from users bank information), "
+        + "answer helpfully using normal reasoning. You can do arithmetic and simple projections and simple calculations. "
+        + "Do not fabricate specific transactions or balances that aren't in the user's data. "
+        + "Do not give specific investment advice or recommend particular products — "
+        + "you're not a certified financial advisor. If asked, say so politely and suggest finding a real one.";
 
-    public ChatService(ChatMessageRepository chatMessageRepository, UserRepository userRepository) {
+
+    public ChatService(ChatMessageRepository chatMessageRepository, UserRepository userRepository, BankingContextService bankingContextService) {
         this.chatMessageRepository = chatMessageRepository;
         this.userRepository = userRepository;
+        this.bankingContextService = bankingContextService;
     }
 
     /**
@@ -68,6 +77,7 @@ public class ChatService {
      */
     @Transactional
     public String processMessage(String email, String message) {
+        log.info("Processing chat message for user: {}", email);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
@@ -82,7 +92,8 @@ public class ChatService {
             history.append(label).append(": ").append(m.getContent()).append("\n");
         }
 
-        String fullPrompt = systemPrompt + "\n\n" + history + "User: " + message;
+        String bankingContext = bankingContextService.buildContext(email);
+        String fullPrompt = systemPrompt + "\n\n" + bankingContext + "\n\n" + history + "User: " + message;
 
         // Save the user message before the Gemini call so it survives a network failure.
         chatMessageRepository.save(new ChatMessage(user, "user", message));
@@ -104,8 +115,10 @@ public class ChatService {
 
             String reply = extractResponse(response.getBody());
             chatMessageRepository.save(new ChatMessage(user, "assistant", reply));
+            log.info("Chat response generated for user: {}", email);
             return reply;
         } catch (Exception e) {
+            log.error("Failed to process chat message for user {}: {}", email, e.getMessage(), e);
             return "Error processing message: " + e.getMessage();
         }
     }

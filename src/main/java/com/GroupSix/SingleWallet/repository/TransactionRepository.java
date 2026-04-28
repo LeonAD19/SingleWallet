@@ -12,7 +12,7 @@ import com.GroupSix.SingleWallet.model.Transaction;
 import com.GroupSix.SingleWallet.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +21,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     /** All transactions for a user, newest first — used for the full dashboard view. */
     List<Transaction> findByUserOrderByTransactionDateDesc(User user);
+
+    /** All transactions for a user within a date range, newest first. */
+    List<Transaction> findByUserAndTransactionDateGreaterThanEqualOrderByTransactionDateDesc(User user, LocalDate cutoff);
 
     /** All transactions for one bank account, newest first — used for per-account drill-down. */
     List<Transaction> findByBankAccountOrderByTransactionDateDesc(Bank_Accounts bankAccount);

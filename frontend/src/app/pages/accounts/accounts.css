@@ -118,6 +118,68 @@
     color: var(--primary-dark);
 }
 
+.chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.month-navigator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(1, 50, 55, 0.04);
+}
+
+.nav-btn {
+    background: rgba(1, 50, 55, 0.08);
+    border: 1px solid rgba(1, 50, 55, 0.14);
+    color: var(--primary-dark);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    border-radius: 8px;
+    min-width: 36px;
+    min-height: 36px;
+}
+
+.nav-btn:hover {
+    background: rgba(1, 50, 55, 0.14);
+    color: var(--primary);
+}
+
+.month-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    min-width: 140px;
+    text-align: center;
+}
+
+.no-expenses-message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 130px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f7fbf7 0%, #ffffff 100%);
+}
+
+.no-expenses-message p {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary-dark);
+}
+
 .expense-chart {
     display: block;
     width: 100%;
@@ -138,12 +200,20 @@
     margin-top: 10px;
     display: flex;
     justify-content: space-between;
-    gap: 6px;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .expense-x-axis span {
-    font-size: 11px;
+    font-size: 10px;
     color: var(--text-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    text-align: center;
+    min-width: 0;
 }
 
 .summary-description {
@@ -257,22 +327,24 @@
 }
 
 .credit-card {
-    width: min(100%, 228px);
-    min-height: 142px;
-    padding: 18px 16px 16px;
-    border-radius: 18px;
+    width: min(100%, 240px);
+    min-height: 152px;
+    padding: 20px 18px 18px;
+    border-radius: 20px;
     color: var(--white);
     box-shadow: 0 14px 28px rgba(1, 50, 55, 0.2);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    position: relative;
+    overflow: hidden;
 }
 
 .card-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
 }
 
 .chip {
@@ -297,13 +369,18 @@
 }
 
 .network {
-    font-size: 15px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
 }
 
 .card-number {
-    margin: 16px 0 0;
+    margin: 12px 0 0;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.2em;
@@ -314,30 +391,39 @@
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
+    gap: 8px;
 }
 
 .card-copy {
     min-width: 0;
+    flex: 1;
 }
 
 .card-name {
     margin: 0;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .card-meta {
-    margin: 4px 0 0;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.82);
+    margin: 2px 0 0;
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.75);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .card-balance {
     margin: 0;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .add-bank-panel {

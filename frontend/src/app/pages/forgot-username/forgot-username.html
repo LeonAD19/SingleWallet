@@ -1,0 +1,44 @@
+<div class="forgot-username-page">
+    <div class="forgot-username-visual-panel">
+        <img src="images/login-image.png" alt="Bank illustration" class="forgot-username-image" />
+    </div>
+
+    <div class="forgot-username-form-panel">
+        <div class="forgot-username-form-card">
+            <h1>Single Wallet</h1>
+            <p class="subtitle">Forgot your username?</p>
+            <p class="description">Enter the email address associated with your account and we'll send your username to you.</p>
+
+            <form #forgotForm="ngForm" (ngSubmit)="onSubmit()" novalidate>
+                <div class="form-group">
+                    <label for="email"><strong>Email Address</strong></label>
+                    <input
+                        id="email"
+                        type="email"
+                        placeholder="Enter your email"
+                        [(ngModel)]="email"
+                        name="email"
+                        required
+                        email
+                        #emailInput="ngModel"
+                    />
+                    <div *ngIf="emailInput.invalid && emailInput.touched" class="error">
+                        <span *ngIf="emailInput.errors?.['required']">Email is required.</span>
+                        <span *ngIf="emailInput.errors?.['email']">Please enter a valid email address.</span>
+                    </div>
+                </div>
+
+                <p class="success-msg" *ngIf="successMessage">{{ successMessage }}</p>
+                <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+                <button type="submit" class="submit-btn" [disabled]="forgotForm.invalid || isLoading">
+                    {{ isLoading ? 'Sending...' : 'Send Username' }}
+                </button>
+            </form>
+
+            <p class="switch-text">
+                <a routerLink="/login" class="switch-link">Back to Login</a>
+            </p>
+        </div>
+    </div>
+</div>
