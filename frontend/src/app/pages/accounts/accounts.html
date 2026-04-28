@@ -71,21 +71,36 @@
 
         <section class="middle-column" aria-label="Expense insights">
             <section class="expense-chart-card">
-                <h2 class="middle-title">Expense chart</h2>
-
-                <svg viewBox="0 0 340 130" class="expense-chart" role="img" aria-label="Recent expense line chart">
-                    <defs>
-                        <linearGradient id="expense-fill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#4ca771" stop-opacity="0.3"></stop>
-                            <stop offset="100%" stop-color="#4ca771" stop-opacity="0"></stop>
-                        </linearGradient>
-                    </defs>
-                    <polyline [attr.points]="expensePolylinePoints" class="expense-line"></polyline>
-                </svg>
-
-                <div class="expense-x-axis">
-                    <span *ngFor="let point of expenseTrend">{{ point.label }}</span>
+                <div class="chart-header">
+                    <h2 class="middle-title">Expense chart</h2>
+                    <div class="month-navigator">
+                        <button type="button" class="nav-btn" (click)="previousMonth()" aria-label="Previous month">←</button>
+                        <span class="month-label">{{ selectedMonthLabel }}</span>
+                        <button type="button" class="nav-btn" (click)="nextMonth()" aria-label="Next month">→</button>
+                    </div>
                 </div>
+
+                <div *ngIf="hasExpensesThisMonth; else noExpenses">
+                    <svg viewBox="0 0 340 130" class="expense-chart" role="img" aria-label="Recent expense line chart">
+                        <defs>
+                            <linearGradient id="expense-fill" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#4ca771" stop-opacity="0.3"></stop>
+                                <stop offset="100%" stop-color="#4ca771" stop-opacity="0"></stop>
+                            </linearGradient>
+                        </defs>
+                        <polyline [attr.points]="expensePolylinePoints" class="expense-line"></polyline>
+                    </svg>
+
+                    <div class="expense-x-axis">
+                        <span *ngFor="let point of expenseTrend">{{ point.label }}</span>
+                    </div>
+                </div>
+
+                <ng-template #noExpenses>
+                    <div class="no-expenses-message">
+                        <p>No expenses! Month of saving money. 💰</p>
+                    </div>
+                </ng-template>
             </section>
 
             <section class="expense-summary-card">

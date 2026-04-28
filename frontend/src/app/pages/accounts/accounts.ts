@@ -61,6 +61,8 @@ export class AccountsComponent implements OnInit {
   isLoading = true;
   errorMessage = '';
 
+  selectedMonth: Date = new Date();
+
   readonly todayLabel = new Intl.DateTimeFormat('en-US', {
     month: 'long',
     day: 'numeric',
@@ -104,6 +106,35 @@ export class AccountsComponent implements OnInit {
 
   setActiveTab(tab: AccountTab): void {
     this.activeTab = tab;
+  }
+
+  get selectedMonthLabel(): string {
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'long',
+      year: 'numeric',
+    }).format(this.selectedMonth);
+  }
+
+  previousMonth(): void {
+    this.selectedMonth = new Date(this.selectedMonth.getFullYear(), this.selectedMonth.getMonth() - 1, 1);
+  }
+
+  nextMonth(): void {
+    this.selectedMonth = new Date(this.selectedMonth.getFullYear(), this.selectedMonth.getMonth() + 1, 1);
+  }
+
+  get hasExpensesThisMonth(): boolean {
+    return this.monthExpenses.length > 0;
+  }
+
+  private get monthExpenses(): TransactionResponseDto[] {
+    const year = this.selectedMonth.getFullYear();
+    const month = this.selectedMonth.getMonth() + 1;
+
+    return this.storedTransactions.filter((t) => {
+      const [tYear, tMonth] = t.transactionDate.split('-').map(Number);
+      return tYear === year && tMonth === month && t.type?.toLowerCase() === 'debit';
+    });
   }
 
   get totalBalance(): number {
@@ -151,13 +182,19 @@ export class AccountsComponent implements OnInit {
   }
 
   get expenseTrend(): ExpensePoint[] {
+    const year = this.selectedMonth.getFullYear();
+    const month = this.selectedMonth.getMonth() + 1;
     const byDate = new Map<string, number>();
 
     for (const transaction of this.storedTransactions) {
-      const signedAmount = transaction.type?.toLowerCase() === 'credit' 
-        ? transaction.amount 
-        : -(transaction.amount ?? 0);
-      byDate.set(transaction.transactionDate, (byDate.get(transaction.transactionDate) ?? 0) + signedAmount);
+      const [tYear, tMonth] = transaction.transactionDate.split('-').map(Number);
+      
+      if (tYear === year && tMonth === month) {
+        const signedAmount = transaction.type?.toLowerCase() === 'credit' 
+          ? transaction.amount 
+          : -(transaction.amount ?? 0);
+        byDate.set(transaction.transactionDate, (byDate.get(transaction.transactionDate) ?? 0) + signedAmount);
+      }
     }
 
     return Array.from(byDate.entries())
