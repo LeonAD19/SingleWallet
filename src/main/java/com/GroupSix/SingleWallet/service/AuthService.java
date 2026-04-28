@@ -188,15 +188,15 @@ public void resetPassword(String token, String newPassword) {
 public void forgotUsername(String email) {
         String normalizedEmail = normalize(email);
         log.info("forgotUsername: searching for email='{}'", normalizedEmail);
-        userRepository.findByEmailIgnoreCase(normalizedEmail).ifPresent(user -> {
-            log.info("forgotUsername: user found, sending username email to '{}'", user.getEmail());
-            try {
-                emailService.sendUsernameEmail(user.getEmail(), user.getUsername());
-                log.info("forgotUsername: username email dispatched for '{}'", user.getEmail());
-            } catch (Exception e) {
-                log.error("forgotUsername: email send failed for '{}': {}", user.getEmail(), e.getMessage(), e);
-            }
-        });
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No account found with that email address."));
+        log.info("forgotUsername: user found, sending username email to '{}'", user.getEmail());
+        try {
+            emailService.sendUsernameEmail(user.getEmail(), user.getUsername());
+            log.info("forgotUsername: username email dispatched for '{}'", user.getEmail());
+        } catch (Exception e) {
+            log.error("forgotUsername: email send failed for '{}': {}", user.getEmail(), e.getMessage(), e);
+        }
         log.info("forgotUsername: completed for email='{}'", normalizedEmail);
     }
     

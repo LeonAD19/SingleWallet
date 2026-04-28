@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -17,7 +17,7 @@ export class ForgotUsernameComponent {
   errorMessage = '';
   isLoading = false;
 
-  constructor(private router: Router, private authService: AuthService) {}
+  constructor(private router: Router, private authService: AuthService, private cdr: ChangeDetectorRef) {}
 
   onSubmit() {
     this.successMessage = '';
@@ -27,11 +27,17 @@ export class ForgotUsernameComponent {
     this.authService.forgotUsername(this.email).subscribe({
       next: () => {
         this.isLoading = false;
-        this.successMessage = 'If an account exists with that email, your username has been sent.';
+        this.successMessage = 'Your username has been sent to your email address.';
+        this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err) => {
         this.isLoading = false;
-        this.errorMessage = 'Something went wrong. Please try again.';
+        if (err.status === 404) {
+          this.errorMessage = 'No account found with that email address.';
+        } else {
+          this.errorMessage = 'Something went wrong. Please try again.';
+        }
+        this.cdr.detectChanges();
       }
     });
   }

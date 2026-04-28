@@ -57,7 +57,7 @@ describe('ForgotUsernameComponent', () => {
     component.onSubmit();
 
     expect(component.successMessage).toBe(
-      'If an account exists with that email, your username has been sent.'
+      'Your username has been sent to your email address.'
     );
     expect(component.errorMessage).toBe('');
   });
@@ -83,14 +83,24 @@ describe('ForgotUsernameComponent', () => {
     // Messages are cleared at the start; success is set after the observable resolves
     expect(component.errorMessage).toBe('');
     expect(component.successMessage).toBe(
-      'If an account exists with that email, your username has been sent.'
+      'Your username has been sent to your email address.'
     );
   });
 
   // ─── onSubmit — error ─────────────────────────────────────────────────────
 
-  it('should set errorMessage on service error', () => {
-    authServiceSpy.forgotUsername.and.returnValue(throwError(() => new Error('Server error')));
+  it('should set specific errorMessage on 404 (email not found)', () => {
+    authServiceSpy.forgotUsername.and.returnValue(throwError(() => ({ status: 404 })));
+    component.email = 'nobody@example.com';
+
+    component.onSubmit();
+
+    expect(component.errorMessage).toBe('No account found with that email address.');
+    expect(component.successMessage).toBe('');
+  });
+
+  it('should set generic errorMessage on non-404 service error', () => {
+    authServiceSpy.forgotUsername.and.returnValue(throwError(() => ({ status: 500 })));
     component.email = 'user@example.com';
 
     component.onSubmit();

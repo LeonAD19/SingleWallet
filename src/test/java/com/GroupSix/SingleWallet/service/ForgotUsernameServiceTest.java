@@ -52,12 +52,16 @@ class ForgotUsernameServiceTest {
         verify(emailService).sendUsernameEmail("user@example.com", "testuser");
     }
 
-    // If the email is not found, the method should complete silently without throwing
+    // If the email is not found, a 404 ResponseStatusException should be thrown
     @Test
-    void forgotUsername_emailNotFound_doesNotThrow() {
+    void forgotUsername_emailNotFound_throws404() {
         when(userRepository.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
 
-        assertDoesNotThrow(() -> authService.forgotUsername("nobody@example.com"));
+        org.springframework.web.server.ResponseStatusException ex = assertThrows(
+            org.springframework.web.server.ResponseStatusException.class,
+            () -> authService.forgotUsername("nobody@example.com")
+        );
+        assertEquals(org.springframework.http.HttpStatus.NOT_FOUND, ex.getStatusCode());
         verify(emailService, never()).sendUsernameEmail(anyString(), anyString());
     }
 

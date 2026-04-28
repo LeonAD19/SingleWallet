@@ -36,7 +36,7 @@ class ForgotUsernameControllerTest {
         ResponseEntity<String> response = authController.forgotUsername(request);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals("If an account exists with that email, your username has been sent.", response.getBody());
+        assertEquals("Your username has been sent to your email address.", response.getBody());
     }
 
     // The controller must delegate to authService.forgotUsername with the email from the request body
@@ -61,30 +61,31 @@ class ForgotUsernameControllerTest {
         verify(authService).forgotUsername("alice@domain.org");
     }
 
-    // The response body must use the exact ambiguous wording to avoid email enumeration
+    // The response body should confirm the email was sent
     @Test
-    void forgotUsername_responseBodyIsAmbiguous() {
+    void forgotUsername_responseBodyConfirmsSent() {
         ForgotUsernameRequestDto request = new ForgotUsernameRequestDto();
         request.setEmail("anyone@example.com");
 
         ResponseEntity<String> response = authController.forgotUsername(request);
 
         assertNotNull(response.getBody());
-        assertTrue(response.getBody().contains("If an account exists"));
+        assertTrue(response.getBody().contains("sent"));
     }
 
-    // Even if the service silently ignores an unknown email, the controller still returns 200
-    // (the service uses ifPresent internally, so it never throws for missing emails)
+    // When the service throws 404 (email not found), the controller should return 404
     @Test
-    void forgotUsername_unknownEmail_stillReturns200() {
+    void forgotUsername_unknownEmail_returns404() {
         ForgotUsernameRequestDto request = new ForgotUsernameRequestDto();
         request.setEmail("nobody@example.com");
-        // Service does nothing for unknown emails — no exception
-        doNothing().when(authService).forgotUsername("nobody@example.com");
+        doThrow(new org.springframework.web.server.ResponseStatusException(
+            HttpStatus.NOT_FOUND, "No account found with that email address."))
+            .when(authService).forgotUsername("nobody@example.com");
 
         ResponseEntity<String> response = authController.forgotUsername(request);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertTrue(response.getBody().contains("No account found"));
     }
 
     // If the service throws an unexpected runtime exception the controller should propagate it

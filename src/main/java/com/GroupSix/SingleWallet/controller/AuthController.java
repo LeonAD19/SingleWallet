@@ -90,8 +90,13 @@ public class AuthController {
     @PostMapping("/forgot-username")
     public ResponseEntity<String> forgotUsername(@Valid @RequestBody ForgotUsernameRequestDto request) {
         log.info("POST /api/auth/forgot-username - email: {}", request.getEmail());
-        authService.forgotUsername(request.getEmail());
-        return ResponseEntity.ok("If an account exists with that email, your username has been sent.");
+        try {
+            authService.forgotUsername(request.getEmail());
+            log.info("Username email sent for: {}", request.getEmail());
+            return ResponseEntity.ok("Your username has been sent to your email address.");
+        } catch (org.springframework.web.server.ResponseStatusException e) {
+            log.warn("Forgot username failed: {}", e.getReason());
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
+        }
     }
 }
-    
