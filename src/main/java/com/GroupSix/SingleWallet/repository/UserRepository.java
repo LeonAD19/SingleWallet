@@ -15,19 +15,22 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    // Method to find a user by their email address
     Optional<User> findByEmail(String email);
-  
+
+    // Case-insensitive email lookup — defensive against mixed-case emails stored before normalization was added
+    Optional<User> findByEmailIgnoreCase(String email);
+
+    Optional<User> findByUsername(String username);
+
     Optional<User> findByUsernameIgnoreCase(String username);
 
-    // Method to check if a user with the given email already exists
+    Optional<User> findByPhone(String phone);
+
     boolean existsByEmail(String email);
-    
-    // Method to check if a user with the given username already exists
+
     boolean existsByUsername(String username);
-  
+
     boolean existsByUsernameIgnoreCase(String username);
 
-    // Method to find a user by their username
-    Optional<User> findByUsername(String username);
+    Optional<User> findByResetToken(String resetToken);
 }
