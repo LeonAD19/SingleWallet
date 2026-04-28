@@ -59,7 +59,9 @@
                 <!-- Add bank button to the right -->
                 <button class="add-bank-btn" (click)="connectToPlaid()" [disabled]="isConnectingPlaid">
                     <span class="add-icon">+</span>
-                    <span>{{ isConnectingPlaid ? 'Syncing...' : 'Connect to Plaid' }}</span>
+                    <span>
+                        {{ isConnectingPlaid ? 'Syncing...' : (hasLinkedPlaidItem ? 'Sync data' : 'Connect to Plaid') }}
+                    </span>
                 </button>
             </div>
             <p *ngIf="syncMessage" class="sync-message">{{ syncMessage }}</p>

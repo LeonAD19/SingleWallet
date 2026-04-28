@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { forkJoin, of } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { Observable, forkJoin, of, throwError } from 'rxjs';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
 import {
   BankAccountResponseDto,
   TransactionResponseDto,
@@ -42,8 +42,12 @@ export class TransactionsComponent implements OnInit {
   groupedTransactions: Array<{ date: string; total: number; items: TransactionItem[] }> = [];
   selectedAccountId: string | null = null;
   isAccountLoading = false;
+  isSyncingPlaid = false;
   isLoading = true;
   errorMessage = '';
+  syncMessage = '';
+  debugFailureStage = '';
+  debugFailureDetail = '';
   private storedTransactions: TransactionResponseDto[] = [];
 
   constructor(private readonly transactionsService: TransactionsService) {}
@@ -75,6 +79,9 @@ export class TransactionsComponent implements OnInit {
   private loadData(): void {
     this.isLoading = true;
     this.errorMessage = '';
+    this.syncMessage = '';
+    this.debugFailureStage = '';
+    this.debugFailureDetail = '';
     this.selectedAccountId = null;
 
     this.fetchStoredDataWithSyncFallback().subscribe({
@@ -84,8 +91,11 @@ export class TransactionsComponent implements OnInit {
         this.applyTransactions(transactions);
         this.isLoading = false;
       },
-      error: () => {
-        this.errorMessage = 'Unable to load transactions right now.';
+      error: (error) => {
+        const stageError = this.toStageError('transactions-load', error);
+        this.errorMessage = `Unable to load transactions right now (failed at ${stageError.stage}).`;
+        this.debugFailureStage = stageError.stage;
+        this.debugFailureDetail = stageError.message;
         this.linkedAccounts = [];
         this.transactions = [];
         this.groupedTransactions = [];
@@ -96,8 +106,8 @@ export class TransactionsComponent implements OnInit {
 
   private fetchStoredDataWithSyncFallback() {
     return forkJoin({
-      accounts: this.transactionsService.getBankAccounts(),
-      transactions: this.transactionsService.getTransactions(),
+      accounts: this.withStage('bank-accounts-read', this.transactionsService.getBankAccounts()),
+      transactions: this.withStage('transactions-read', this.transactionsService.getTransactions()),
     }).pipe(
       switchMap(({ accounts, transactions }) => {
         const hasStoredData = accounts.accounts.length > 0 || transactions.transactions.length > 0;
@@ -105,7 +115,7 @@ export class TransactionsComponent implements OnInit {
           return of({ accounts: accounts.accounts, transactions: transactions.transactions });
         }
 
-        return this.transactionsService.getPlaidAccounts().pipe(
+        return this.withStage('plaid-accounts-check', this.transactionsService.getPlaidAccounts()).pipe(
           switchMap((plaidAccounts) =>
             plaidAccounts.totalAccounts > 0
               ? this.syncAndRefetch()
@@ -128,6 +138,44 @@ export class TransactionsComponent implements OnInit {
     this.applyTransactions(this.storedTransactions);
   }
 
+  syncPlaidTransactions(showStatus: boolean = true): void {
+    if (this.isSyncingPlaid) {
+      return;
+    }
+
+    this.isSyncingPlaid = true;
+    if (showStatus) {
+      this.syncMessage = '';
+    }
+    this.errorMessage = '';
+    this.debugFailureStage = '';
+    this.debugFailureDetail = '';
+
+    this.syncAndRefetch()
+      .pipe(
+        finalize(() => {
+          this.isSyncingPlaid = false;
+        })
+      )
+      .subscribe({
+        next: ({ accounts, transactions }) => {
+          this.selectedAccountId = null;
+          this.linkedAccounts = accounts.map((account) => this.mapLinkedAccount(account));
+          this.storedTransactions = transactions;
+          this.applyTransactions(transactions);
+          if (showStatus) {
+            this.syncMessage = 'Plaid transactions synced.';
+          }
+        },
+        error: (error) => {
+          const stageError = this.toStageError('transactions-sync', error);
+          this.errorMessage = `Unable to sync Plaid transactions (failed at ${stageError.stage}).`;
+          this.debugFailureStage = stageError.stage;
+          this.debugFailureDetail = stageError.message;
+        },
+      });
+  }
+
   selectAccountTransactions(plaidAccountId: string): void {
     if (this.selectedAccountId === plaidAccountId || this.isAccountLoading) {
       return;
@@ -135,38 +183,85 @@ export class TransactionsComponent implements OnInit {
 
     this.selectedAccountId = plaidAccountId;
     this.errorMessage = '';
+    this.debugFailureStage = '';
+    this.debugFailureDetail = '';
     this.isAccountLoading = true;
 
-    this.transactionsService.getTransactionsByAccount(plaidAccountId).subscribe({
+    this.withStage(
+      'transactions-by-account-read',
+      this.transactionsService.getTransactionsByAccount(plaidAccountId)
+    ).subscribe({
       next: (response) => {
         this.applyTransactions(response.transactions);
         this.isAccountLoading = false;
       },
-      error: () => {
-        this.errorMessage = 'Unable to load transactions for this account right now.';
+      error: (error) => {
+        const stageError = this.toStageError('transactions-by-account-read', error);
+        this.errorMessage = `Unable to load transactions for this account right now (failed at ${stageError.stage}).`;
+        this.debugFailureStage = stageError.stage;
+        this.debugFailureDetail = stageError.message;
         this.isAccountLoading = false;
       },
     });
   }
 
   private syncAndRefetch() {
-    return this.transactionsService.syncBankAccounts().pipe(
-      catchError(() => of({ message: 'Bank account sync failed' })),
-      switchMap(() =>
-        this.transactionsService.syncTransactions().pipe(
-          catchError(() => of({ message: 'Transaction sync failed' }))
-        )
-      ),
+    return this.withStage('bank-accounts-sync', this.transactionsService.syncBankAccounts()).pipe(
+      switchMap(() => this.withStage('transactions-sync', this.transactionsService.syncTransactions())),
       switchMap(() =>
         forkJoin({
-          accounts: this.transactionsService.getBankAccounts(),
-          transactions: this.transactionsService.getTransactions(),
+          accounts: this.withStage('bank-accounts-read', this.transactionsService.getBankAccounts()),
+          transactions: this.withStage('transactions-read', this.transactionsService.getTransactions()),
         })
       ),
       switchMap(({ accounts, transactions }) =>
         of({ accounts: accounts.accounts, transactions: transactions.transactions })
       )
     );
+  }
+
+  private withStage<T>(stage: string, source: Observable<T>): Observable<T> {
+    return source.pipe(catchError((error) => throwError(() => this.toStageError(stage, error))));
+  }
+
+  private toStageError(
+    fallbackStage: string,
+    error: unknown
+  ): { stage: string; message: string } {
+    if (this.isStageError(error)) {
+      return error;
+    }
+
+    return {
+      stage: fallbackStage,
+      message: this.extractErrorMessage(error),
+    };
+  }
+
+  private isStageError(error: unknown): error is { stage: string; message: string } {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'stage' in error &&
+      'message' in error &&
+      typeof (error as { stage: unknown }).stage === 'string' &&
+      typeof (error as { message: unknown }).message === 'string'
+    );
+  }
+
+  private extractErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+      return error.message;
+    }
+
+    if (typeof error === 'object' && error !== null && 'message' in error) {
+      const message = (error as { message?: unknown }).message;
+      if (typeof message === 'string' && message.trim().length > 0) {
+        return message;
+      }
+    }
+
+    return 'Unknown error';
   }
 
   private applyTransactions(transactions: TransactionResponseDto[]): void {

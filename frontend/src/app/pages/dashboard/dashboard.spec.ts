@@ -6,7 +6,7 @@ import { TransactionsService } from '../../services/transactions';
 
 const transactionsServiceMock: Pick<
   TransactionsService,
-  'getBankAccounts' | 'getTransactions' | 'syncBankAccounts' | 'syncTransactions'
+  'getBankAccounts' | 'getTransactions' | 'getPlaidAccounts' | 'syncBankAccounts' | 'syncTransactions'
 > = {
   getBankAccounts: () =>
     of({
@@ -42,6 +42,24 @@ const transactionsServiceMock: Pick<
       ],
       totalTransactions: 1,
     }),
+  getPlaidAccounts: () =>
+    of({
+      accounts: [
+        {
+          accountId: 'acc_1',
+          name: 'Plaid Checking',
+          officialName: 'Plaid Gold Standard',
+          type: 'depository',
+          subtype: 'checking',
+          currentBalance: 1200.45,
+          availableBalance: 1200.45,
+          institutionName: 'Platypus Bank',
+          itemId: 'item_1',
+        },
+      ],
+      totalAccounts: 1,
+      totalBalance: 1200.45,
+    }),
   syncBankAccounts: () => of({ message: 'ok', syncedAccounts: 1 }),
   syncTransactions: () => of({ message: 'ok', syncedTransactions: 1 }),
 };
@@ -70,7 +88,7 @@ describe('DashboardComponent', () => {
 
   it('should render connect to plaid button and synced data', () => {
     const native = fixture.nativeElement as HTMLElement;
-    expect(native.textContent).toContain('Connect to Plaid');
+    expect(native.textContent).toContain('Sync data');
     expect(native.textContent).toContain('1 synced account');
     expect(native.textContent).toContain('Payroll');
   });

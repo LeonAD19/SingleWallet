@@ -61,6 +61,23 @@ export interface SyncResponse {
   message: string;
 }
 
+export interface CreateLinkTokenResponse {
+  linkToken: string;
+  message: string;
+}
+
+export interface ExchangePublicTokenRequest {
+  publicToken: string;
+  institutionId: string;
+  institutionName: string;
+}
+
+export interface ExchangePublicTokenResponse {
+  itemId: string;
+  institutionName: string;
+  message: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -86,6 +103,14 @@ export class TransactionsService {
 
   getPlaidAccounts(): Observable<PlaidAccountsApiResponse> {
     return this.http.get<PlaidAccountsApiResponse>('/api/plaid/accounts');
+  }
+
+  createLinkToken(): Observable<CreateLinkTokenResponse> {
+    return this.http.post<CreateLinkTokenResponse>('/api/plaid/create-link-token', {});
+  }
+
+  exchangePublicToken(payload: ExchangePublicTokenRequest): Observable<ExchangePublicTokenResponse> {
+    return this.http.post<ExchangePublicTokenResponse>('/api/plaid/exchange-public-token', payload);
   }
 
   syncTransactions(): Observable<SyncResponse> {
