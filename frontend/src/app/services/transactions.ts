@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
+import { finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 
 export interface TransactionResponseDto {
   id: number;
@@ -78,17 +79,53 @@ export interface ExchangePublicTokenResponse {
   message: string;
 }
 
+export interface PlaidSyncResult {
+  bankAccounts: SyncResponse;
+  transactions: SyncResponse;
+}
+
+export interface WalletData {
+  accounts: BankAccountsApiResponse;
+  transactions: TransactionsApiResponse;
+  plaidAccounts: PlaidAccountsApiResponse;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class TransactionsService {
   private readonly transactionsApiUrl = '/api/transactions';
   private readonly bankAccountsApiUrl = '/api/bank-accounts';
+  private syncInFlight$: Observable<PlaidSyncResult> | null = null;
+  private bankAccountsCache: BankAccountsApiResponse | null = null;
+  private transactionsCache: TransactionsApiResponse | null = null;
+  private plaidAccountsCache: PlaidAccountsApiResponse | null = null;
+  private bankAccountsInFlight$: Observable<BankAccountsApiResponse> | null = null;
+  private transactionsInFlight$: Observable<TransactionsApiResponse> | null = null;
+  private plaidAccountsInFlight$: Observable<PlaidAccountsApiResponse> | null = null;
 
   constructor(private readonly http: HttpClient) {}
 
-  getTransactions(): Observable<TransactionsApiResponse> {
-    return this.http.get<TransactionsApiResponse>(this.transactionsApiUrl);
+  getTransactions(forceRefresh: boolean = false): Observable<TransactionsApiResponse> {
+    if (!forceRefresh && this.transactionsCache) {
+      return of(this.transactionsCache);
+    }
+
+    if (!forceRefresh && this.transactionsInFlight$) {
+      return this.transactionsInFlight$;
+    }
+
+    this.transactionsInFlight$ = this.http.get<TransactionsApiResponse>(this.transactionsApiUrl).pipe(
+      tap((response) => {
+        this.transactionsCache = response;
+      }),
+      finalize(() => {
+        this.transactionsInFlight$ = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.transactionsInFlight$;
   }
 
   getTransactionsByAccount(plaidAccountId: string): Observable<TransactionsApiResponse> {
@@ -97,12 +134,48 @@ export class TransactionsService {
     );
   }
 
-  getBankAccounts(): Observable<BankAccountsApiResponse> {
-    return this.http.get<BankAccountsApiResponse>(this.bankAccountsApiUrl);
+  getBankAccounts(forceRefresh: boolean = false): Observable<BankAccountsApiResponse> {
+    if (!forceRefresh && this.bankAccountsCache) {
+      return of(this.bankAccountsCache);
+    }
+
+    if (!forceRefresh && this.bankAccountsInFlight$) {
+      return this.bankAccountsInFlight$;
+    }
+
+    this.bankAccountsInFlight$ = this.http.get<BankAccountsApiResponse>(this.bankAccountsApiUrl).pipe(
+      tap((response) => {
+        this.bankAccountsCache = response;
+      }),
+      finalize(() => {
+        this.bankAccountsInFlight$ = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.bankAccountsInFlight$;
   }
 
-  getPlaidAccounts(): Observable<PlaidAccountsApiResponse> {
-    return this.http.get<PlaidAccountsApiResponse>('/api/plaid/accounts');
+  getPlaidAccounts(forceRefresh: boolean = false): Observable<PlaidAccountsApiResponse> {
+    if (!forceRefresh && this.plaidAccountsCache) {
+      return of(this.plaidAccountsCache);
+    }
+
+    if (!forceRefresh && this.plaidAccountsInFlight$) {
+      return this.plaidAccountsInFlight$;
+    }
+
+    this.plaidAccountsInFlight$ = this.http.get<PlaidAccountsApiResponse>('/api/plaid/accounts').pipe(
+      tap((response) => {
+        this.plaidAccountsCache = response;
+      }),
+      finalize(() => {
+        this.plaidAccountsInFlight$ = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.plaidAccountsInFlight$;
   }
 
   createLinkToken(): Observable<CreateLinkTokenResponse> {
@@ -110,14 +183,61 @@ export class TransactionsService {
   }
 
   exchangePublicToken(payload: ExchangePublicTokenRequest): Observable<ExchangePublicTokenResponse> {
-    return this.http.post<ExchangePublicTokenResponse>('/api/plaid/exchange-public-token', payload);
+    return this.http.post<ExchangePublicTokenResponse>('/api/plaid/exchange-public-token', payload).pipe(
+      tap(() => this.invalidateWalletCache())
+    );
   }
 
   syncTransactions(): Observable<SyncResponse> {
-    return this.http.post<SyncResponse>(`${this.transactionsApiUrl}/sync`, {});
+    return this.http.post<SyncResponse>(`${this.transactionsApiUrl}/sync`, {}).pipe(
+      tap(() => {
+        this.transactionsCache = null;
+      })
+    );
   }
 
   syncBankAccounts(): Observable<SyncResponse> {
-    return this.http.post<SyncResponse>(`${this.bankAccountsApiUrl}/sync`, {});
+    return this.http.post<SyncResponse>(`${this.bankAccountsApiUrl}/sync`, {}).pipe(
+      tap(() => {
+        this.bankAccountsCache = null;
+        this.plaidAccountsCache = null;
+      })
+    );
+  }
+
+  syncPlaidData(): Observable<PlaidSyncResult> {
+    if (!this.syncInFlight$) {
+      this.syncInFlight$ = this.syncBankAccounts().pipe(
+        switchMap((bankAccounts) =>
+          this.syncTransactions().pipe(
+            map((transactions) => ({ bankAccounts, transactions }))
+          )
+        ),
+        tap(() => this.invalidateWalletCache()),
+        finalize(() => {
+          this.syncInFlight$ = null;
+        }),
+        shareReplay(1)
+      );
+    }
+
+    return this.syncInFlight$;
+  }
+
+  getWalletData(forceRefresh: boolean = false): Observable<WalletData> {
+    return forkJoin({
+      accounts: this.getBankAccounts(forceRefresh),
+      transactions: this.getTransactions(forceRefresh),
+      plaidAccounts: this.getPlaidAccounts(forceRefresh),
+    });
+  }
+
+  invalidateWalletCache(): void {
+    this.bankAccountsCache = null;
+    this.transactionsCache = null;
+    this.plaidAccountsCache = null;
+    this.bankAccountsInFlight$ = null;
+    this.transactionsInFlight$ = null;
+    this.plaidAccountsInFlight$ = null;
   }
 }
