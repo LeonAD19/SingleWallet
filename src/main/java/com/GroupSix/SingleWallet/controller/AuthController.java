@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.GroupSix.SingleWallet.dto.LoginRequestDto;
 import com.GroupSix.SingleWallet.dto.RegisterRequestDto;
+import com.GroupSix.SingleWallet.dto.ForgotPasswordRequestDto;
+import com.GroupSix.SingleWallet.dto.ResetPasswordRequestDto;
 import com.GroupSix.SingleWallet.service.AuthService;
 
 import org.springframework.http.HttpStatus;
@@ -54,5 +56,32 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
         }
     }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<String> forgotPassword(@RequestBody ForgotPasswordRequestDto request) {
+        System.out.println(">>> /auth/forgot-password called for: " + request.getEmail());
+        try {
+            authService.forgotPassword(request.getEmail());
+            return ResponseEntity.ok("Verification code sent");
+        } catch (org.springframework.web.server.ResponseStatusException e) {
+            System.err.println(">>> /auth/forgot-password NOT FOUND: " + e.getReason());
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
+        } catch (Exception e) {
+            System.err.println(">>> /auth/forgot-password ERROR: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Server error: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@RequestBody ResetPasswordRequestDto request) {
+        try {
+            authService.resetPassword(request.getToken(), request.getNewPassword());
+            return ResponseEntity.ok("Password reset successfully");
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+    
 }
     

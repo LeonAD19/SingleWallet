@@ -43,4 +43,8 @@ export class LoginComponent {
   togglePasswordVisibility() {
     this.showPassword = !this.showPassword;
   }
+
+  goToForgotPassword() {
+    this.router.navigate(['/forgot-password']);
+  }
 }

@@ -82,17 +82,16 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // Allow requests from Angular dev server and other local origins
-        configuration.setAllowedOrigins(Arrays.asList(
-            "http://localhost:4200",
-            "http://localhost:8080",
-            "http://127.0.0.1:4200",
-            "http://127.0.0.1:8080"
-        ));
+        // Use origin patterns instead of exact origins — handles slight variations
+        // (e.g. different ports during development, 127.0.0.1 vs localhost)
+        configuration.addAllowedOriginPattern("http://localhost:*");
+        configuration.addAllowedOriginPattern("http://127.0.0.1:*");
         // Allow all common HTTP methods
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         // Allow all headers (including Authorization for JWT)
-        configuration.setAllowedHeaders(Arrays.asList("*"));
+        configuration.addAllowedHeader("*");
+        // Expose headers the frontend may need
+        configuration.addExposedHeader("Authorization");
         // Allow credentials (cookies, authorization headers)
         configuration.setAllowCredentials(true);
         // Cache preflight response for 1 hour

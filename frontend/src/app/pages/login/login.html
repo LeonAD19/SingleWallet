@@ -50,7 +50,7 @@
                     <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error">Password is required.</div>
                 </div>
 
-                <button type="button" class="forgot-link">Forgot Password?</button>
+                <button type="button" class="forgot-link" (click)="goToForgotPassword()">Forgot Password?</button>
 
                 <p class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</p>
                 <button type="submit" class="login-btn" [disabled]="loginForm.invalid">Login</button>
