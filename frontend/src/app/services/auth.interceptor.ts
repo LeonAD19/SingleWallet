@@ -1,4 +1,8 @@
 import { HttpInterceptorFn } from '@angular/common/http';
+import { timeout, TimeoutError } from 'rxjs';
+import { catchError, throwError } from 'rxjs';
+
+const REQUEST_TIMEOUT_MS = 10_000;
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
     const token = localStorage.getItem('token');
@@ -12,5 +16,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         });
     }
 
-    return next(req);
+    return next(req).pipe(
+        timeout(REQUEST_TIMEOUT_MS),
+        catchError(err => {
+            if (err instanceof TimeoutError) {
+                return throwError(() => new Error('Request timed out. Please check your connection and try again.'));
+            }
+            return throwError(() => err);
+        })
+    );
 };

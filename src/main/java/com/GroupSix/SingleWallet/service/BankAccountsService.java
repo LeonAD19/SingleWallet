@@ -16,6 +16,8 @@ import com.GroupSix.SingleWallet.repository.PlaidItemRepository;
 import com.GroupSix.SingleWallet.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -24,6 +26,8 @@ import java.util.Optional;
 
 @Service
 public class BankAccountsService {
+
+    private static final Logger log = LoggerFactory.getLogger(BankAccountsService.class);
 
     private final BankAccountsRepository bankAccountsRepository;
     private final PlaidItemRepository plaidItemRepository;
@@ -63,6 +67,7 @@ public class BankAccountsService {
      */
     @Transactional
     public List<Bank_Accounts> syncAccountsForEmail(String email) throws IOException {
+        log.info("Syncing bank accounts for email: {}", email);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
@@ -71,6 +76,7 @@ public class BankAccountsService {
         for (PlaidItem item : items) {
             all.addAll(syncAccountsForItem(item));
         }
+        log.info("Total bank accounts synced for email {}: {}", email, all.size());
         return all;
     }
 

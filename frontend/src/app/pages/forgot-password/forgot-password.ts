@@ -2,7 +2,6 @@ import { Component, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth';
-import { timeout, TimeoutError } from 'rxjs';
 
 @Component({
   selector: 'app-forgot-password',
@@ -32,9 +31,7 @@ export class ForgotPasswordComponent implements OnDestroy {
     this.errorMessage = '';
     this.isLoading = true;
 
-    this.authService.forgotPassword(this.email).pipe(
-      timeout(30000)
-    ).subscribe({
+    this.authService.forgotPassword(this.email).subscribe({
       next: () => {
         this.isLoading = false;
         this.step = 2;
@@ -43,11 +40,7 @@ export class ForgotPasswordComponent implements OnDestroy {
       },
       error: (err) => {
         this.isLoading = false;
-        if (err instanceof TimeoutError) {
-          this.errorMessage = 'Request timed out. The server may be slow — please try again.';
-        } else if (err.status === 404) {
-          this.errorMessage = 'No account found with that email address.';
-        } else if (err.status === 0) {
+        if (err.status === 0) {
           this.errorMessage = 'Cannot reach the server. Make sure the backend is running.';
         } else if (err.status >= 500) {
           this.errorMessage = 'Server error. Check the backend console for details.';

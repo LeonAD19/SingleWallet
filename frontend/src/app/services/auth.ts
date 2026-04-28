@@ -268,6 +268,10 @@ export class AuthService {
     localStorage.removeItem('userUsername');
   }
 
+  forgotUsername(email: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/forgot-username`, { email }, { responseType: 'text' });
+  }
+
   isLoggedIn(): boolean {
     return localStorage.getItem('isLoggedIn') === 'true';
   }

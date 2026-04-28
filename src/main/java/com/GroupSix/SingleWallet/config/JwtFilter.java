@@ -13,6 +13,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -22,6 +24,8 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 // JwtFilter is a custom filter that intercepts incoming HTTP requests to validate JWT tokens
 public class JwtFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtFilter.class);
 
     // JwtService handles the actual token validation logic
     private final JwtService jwtService;
@@ -45,12 +49,13 @@ public class JwtFilter extends OncePerRequestFilter {
                     // Extract the token
                     String token = authHeader.substring(7);
                     
-                     try {
+                    try {
                         // Validate the token and extract the email (or username) from it
                         String email = jwtService.validateToken(token);
                         
                         // If the token is valid and we got an email, tell spring security that the user is authenticated
                         if (email != null) {
+                            log.debug("JWT valid for email: {}", email);
                             UsernamePasswordAuthenticationToken auth =
                                 new UsernamePasswordAuthenticationToken(email, null, new ArrayList<>());
                             
@@ -58,6 +63,7 @@ public class JwtFilter extends OncePerRequestFilter {
                             SecurityContextHolder.getContext().setAuthentication(auth);
                         }
                     } catch (Exception e) {
+                        log.warn("JWT validation failed: {}", e.getMessage());
                         // Token is invalid or expired — continue as unauthenticated (Spring Security will return 401/403)
                     }
                 }

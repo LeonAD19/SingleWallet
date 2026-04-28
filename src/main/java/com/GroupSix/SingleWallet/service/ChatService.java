@@ -22,6 +22,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -32,6 +34,8 @@ import java.util.Map;
 
 @Service
 public class ChatService {
+
+    private static final Logger log = LoggerFactory.getLogger(ChatService.class);
 
     @Value("${gemini.api.key}")
     private String apiKey;
@@ -73,6 +77,7 @@ public class ChatService {
      */
     @Transactional
     public String processMessage(String email, String message) {
+        log.info("Processing chat message for user: {}", email);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
@@ -110,8 +115,10 @@ public class ChatService {
 
             String reply = extractResponse(response.getBody());
             chatMessageRepository.save(new ChatMessage(user, "assistant", reply));
+            log.info("Chat response generated for user: {}", email);
             return reply;
         } catch (Exception e) {
+            log.error("Failed to process chat message for user {}: {}", email, e.getMessage(), e);
             return "Error processing message: " + e.getMessage();
         }
     }

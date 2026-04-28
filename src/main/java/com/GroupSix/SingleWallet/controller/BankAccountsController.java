@@ -16,6 +16,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/bank-accounts")
 public class BankAccountsController {
+
+    private static final Logger log = LoggerFactory.getLogger(BankAccountsController.class);
 
     private final BankAccountsService bankAccountsService;
 
@@ -42,15 +46,17 @@ public class BankAccountsController {
      */
     @PostMapping("/sync")
     public ResponseEntity<Map<String, Object>> syncAccounts(Authentication auth) {
+        String email = auth.getName();
+        log.info("POST /api/bank-accounts/sync - user: {}", email);
         try {
-            String email = auth.getName();
             List<Bank_Accounts> synced = bankAccountsService.syncAccountsForEmail(email);
-
+            log.info("Synced {} bank accounts for user: {}", synced.size(), email);
             Map<String, Object> response = new HashMap<>();
             response.put("syncedAccounts", synced.size());
             response.put("message", "Accounts synced successfully");
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            log.error("Failed to sync bank accounts for user {}: {}", email, e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
             error.put("error", "Failed to sync accounts");
             error.put("message", e.getMessage());
@@ -68,15 +74,17 @@ public class BankAccountsController {
      */
     @GetMapping
     public ResponseEntity<Map<String, Object>> getStoredBankAccounts(Authentication auth) {
+        String email = auth.getName();
+        log.info("GET /api/bank-accounts - user: {}", email);
         try {
-            String email = auth.getName();
             List<BankAccountResponseDto> accounts = bankAccountsService.getStoredAccountsForEmail(email);
-
+            log.info("Returning {} stored bank accounts for user: {}", accounts.size(), email);
             Map<String, Object> response = new HashMap<>();
             response.put("accounts", accounts);
             response.put("totalAccounts", accounts.size());
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            log.error("Failed to fetch stored bank accounts for user {}: {}", email, e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
             error.put("error", "Failed to fetch stored bank accounts");
             error.put("message", e.getMessage());
