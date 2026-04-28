@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatHistoryMessage, ChatService } from '../../services/chat';
@@ -25,10 +25,44 @@ export class AssistantComponent implements OnInit {
   historyLoading = true;
   errorMessage = '';
 
-  constructor(private chatService: ChatService) {}
+  suggestedPrompts = [
+    '💰 What\'s my total balance?',
+    '📊 Show my spending this month',
+    '💳 What are my recent transactions?',
+    '🎯 Where am I spending the most?',
+    '💡 How can I save more money?',
+    '📈 Analyze my spending patterns'
+  ];
+
+  followUpSuggestions = [
+    '📊 Break down my spending by category',
+    '📅 Compare this week to last week',
+    '💡 Give me tips to reduce spending',
+    '🎯 What\'s my biggest expense?',
+    '📈 Show me income vs expenses',
+    '💰 How much have I saved this month?',
+    '🔍 Find unusual transactions',
+    '📉 Where can I cut costs?',
+    '💳 Which account has the most activity?',
+    '🏦 What are my recurring charges?',
+    '📊 Show my daily spending average',
+    '💸 When did I spend the most?'
+  ];
+
+  showFollowUps = false;
+
+  constructor(
+    private chatService: ChatService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.loadHistory();
+  }
+
+  useSuggestedPrompt(prompt: string): void {
+    this.draftMessage = prompt.replace(/^[\p{Emoji}\s]+/u, '').trim();
+    this.sendMessage();
   }
 
   sendMessage(): void {
@@ -38,6 +72,7 @@ export class AssistantComponent implements OnInit {
     }
 
     this.errorMessage = '';
+    this.showFollowUps = false;
     this.messages.push({
       role: 'user',
       content: message,
@@ -55,13 +90,15 @@ export class AssistantComponent implements OnInit {
     ).subscribe({
       next: (response) => {
         if (this.isBackendErrorText(response.response)) {
-          this.errorMessage = 'The assistant is taking too long or is unavailable. Please try again.';
           this.messages.push({
             role: 'assistant',
             content: 'I could not respond right now. Please try again shortly.',
             timestamp: new Date().toISOString(),
             isError: true,
           });
+          this.showFollowUps = true;
+          this.cdr.detectChanges();
+          setTimeout(() => this.scrollToBottom(), 100);
           return;
         }
 
@@ -70,15 +107,20 @@ export class AssistantComponent implements OnInit {
           content: response.response,
           timestamp: response.timestamp,
         });
+        this.showFollowUps = true;
+        this.cdr.detectChanges();
+        setTimeout(() => this.scrollToBottom(), 100);
       },
       error: () => {
-        this.errorMessage = 'The assistant is unavailable right now. Please try again in a moment.';
         this.messages.push({
           role: 'assistant',
-          content: 'I could not respond right now. Please try again shortly.',
+          content: 'The assistant is taking too long to respond. Please try again in a moment.',
           timestamp: new Date().toISOString(),
           isError: true,
         });
+        this.showFollowUps = true;
+        this.cdr.detectChanges();
+        setTimeout(() => this.scrollToBottom(), 100);
       },
     });
   }
@@ -97,14 +139,19 @@ export class AssistantComponent implements OnInit {
   }
 
   private loadHistory(): void {
-    this.chatService.getHistory().subscribe({
+    this.chatService.getHistory().pipe(
+      timeout(5000)
+    ).subscribe({
       next: (history) => {
         this.messages = history.map((item) => this.mapHistoryItem(item));
         this.historyLoading = false;
+        this.cdr.detectChanges();
+        setTimeout(() => this.scrollToBottom(), 100);
       },
-      error: () => {
-        this.errorMessage = 'Could not load your previous conversation. You can still start a new chat below.';
+      error: (err) => {
+        console.warn('History loading failed or timed out:', err);
         this.historyLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -120,6 +167,38 @@ export class AssistantComponent implements OnInit {
   private isBackendErrorText(responseText: string): boolean {
     return responseText.startsWith('Error processing message:')
       || responseText.startsWith('Error parsing AI response:')
-      || responseText.startsWith('The assistant timed out.');
+      || responseText.startsWith('The assistant timed out.')
+      || responseText.includes('I could not respond right now')
+      || responseText.includes('unavailable')
+      || responseText.includes('Please try again');
+  }
+
+  clearChat(): void {
+    if (!confirm('Are you sure you want to clear the entire conversation? This cannot be undone.')) {
+      return;
+    }
+
+    this.chatService.clearHistory().subscribe({
+      next: () => {
+        this.messages = [];
+        this.errorMessage = '';
+        this.showFollowUps = false;
+      },
+      error: () => {
+        this.errorMessage = 'Failed to clear chat history. Please try again.';
+      },
+    });
+  }
+
+  getRandomFollowUps(): string[] {
+    const shuffled = [...this.followUpSuggestions].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 4);
+  }
+
+  private scrollToBottom(): void {
+    const chatHistory = document.querySelector('.chat-history');
+    if (chatHistory) {
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
   }
 }
