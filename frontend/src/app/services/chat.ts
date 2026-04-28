@@ -35,4 +35,8 @@ export class ChatService {
     const payload: ChatRequest = { message };
     return this.http.post<ChatResponse>(`${this.apiUrl}/send`, payload);
   }
+
+  clearHistory(): Observable<ChatResponse> {
+    return this.http.delete<ChatResponse>(`${this.apiUrl}/history`);
+  }
 }
