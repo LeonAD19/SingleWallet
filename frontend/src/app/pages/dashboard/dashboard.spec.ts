@@ -88,7 +88,7 @@ describe('DashboardComponent', () => {
 
   it('should render connect to plaid button and synced data', () => {
     const native = fixture.nativeElement as HTMLElement;
-    expect(native.textContent).toContain('Sync data');
+    expect(native.textContent).toContain('Add bank');
     expect(native.textContent).toContain('1 synced account');
     expect(native.textContent).toContain('Payroll');
   });

@@ -81,34 +81,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.syncError = '';
     this.syncDebugDetail = '';
 
-    this.withStage('plaid-accounts-check', this.transactionsService.getPlaidAccounts())
+    this.withStage('create-link-token', this.transactionsService.createLinkToken())
       .pipe(
-        tap((plaidAccounts) => {
-          this.hasLinkedPlaidItem = plaidAccounts.totalAccounts > 0;
-        }),
-        switchMap((plaidAccounts) => {
-          if (plaidAccounts.totalAccounts > 0) {
-            return this.runSyncAndRefresh().pipe(
-              map((data) => ({ data, successMessage: 'Plaid data synced.' }))
-            );
-          }
-
-          return this.withStage('create-link-token', this.transactionsService.createLinkToken()).pipe(
-            switchMap(({ linkToken }) => this.withStage('plaid-link', this.openPlaidLink(linkToken))),
-            switchMap(({ publicToken, institutionId, institutionName }) =>
-              this.withStage(
-                'exchange-public-token',
-                this.transactionsService.exchangePublicToken({
-                  publicToken,
-                  institutionId,
-                  institutionName,
-                })
-              )
-            ),
-            switchMap(() => this.runSyncAndRefresh()),
-            map((data) => ({ data, successMessage: 'Plaid connected and synced.' }))
-          );
-        }),
+        switchMap(({ linkToken }) => this.withStage('plaid-link', this.openPlaidLink(linkToken))),
+        switchMap(({ publicToken, institutionId, institutionName }) =>
+          this.withStage(
+            'exchange-public-token',
+            this.transactionsService.exchangePublicToken({
+              publicToken,
+              institutionId,
+              institutionName,
+            })
+          )
+        ),
+        switchMap(() => this.runSyncAndRefresh()),
+        map((data) => ({ data, successMessage: 'Bank linked and data synced.' })),
         catchError((error) => {
           const stageError = this.toStageError('plaid-connect-flow', error);
           this.syncError = `Failed at ${stageError.stage}.`;

@@ -60,7 +60,7 @@
                 <button class="add-bank-btn" (click)="connectToPlaid()" [disabled]="isConnectingPlaid">
                     <span class="add-icon">+</span>
                     <span>
-                        {{ isConnectingPlaid ? 'Syncing...' : (hasLinkedPlaidItem ? 'Sync data' : 'Connect to Plaid') }}
+                        {{ isConnectingPlaid ? 'Opening Plaid...' : (hasLinkedPlaidItem ? 'Add bank' : 'Connect to Plaid') }}
                     </span>
                 </button>
             </div>
