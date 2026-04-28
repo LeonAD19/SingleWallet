@@ -98,6 +98,37 @@ export interface TransferResponse {
   };
 }
 
+export interface RecurringTransferRequest {
+  fromPlaidAccountId: string;
+  toPlaidAccountId: string;
+  amount: number;
+  frequency: 'weekly' | 'biweekly' | 'monthly';
+  startDate: string;
+  note?: string;
+}
+
+export interface RecurringTransferRecord {
+  id: number;
+  fromPlaidAccountId: string;
+  toPlaidAccountId: string;
+  amount: number;
+  frequency: 'weekly' | 'biweekly' | 'monthly' | string;
+  startDate: string;
+  note: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface RecurringTransfersResponse {
+  recurringTransfers: RecurringTransferRecord[];
+  totalRecurringTransfers: number;
+}
+
+export interface CreateRecurringTransferResponse {
+  message: string;
+  recurringTransfer: RecurringTransferRecord;
+}
+
 export interface PlaidSyncResult {
   bankAccounts: SyncResponse;
   transactions: SyncResponse;
@@ -115,13 +146,16 @@ export interface WalletData {
 export class TransactionsService {
   private readonly transactionsApiUrl = '/api/transactions';
   private readonly bankAccountsApiUrl = '/api/bank-accounts';
+  private readonly recurringTransfersApiUrl = '/api/recurring-transfers';
   private syncInFlight$: Observable<PlaidSyncResult> | null = null;
   private bankAccountsCache: BankAccountsApiResponse | null = null;
   private transactionsCache: TransactionsApiResponse | null = null;
   private plaidAccountsCache: PlaidAccountsApiResponse | null = null;
+  private recurringTransfersCache: RecurringTransfersResponse | null = null;
   private bankAccountsInFlight$: Observable<BankAccountsApiResponse> | null = null;
   private transactionsInFlight$: Observable<TransactionsApiResponse> | null = null;
   private plaidAccountsInFlight$: Observable<PlaidAccountsApiResponse> | null = null;
+  private recurringTransfersInFlight$: Observable<RecurringTransfersResponse> | null = null;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -257,12 +291,47 @@ export class TransactionsService {
     );
   }
 
+  createRecurringTransfer(payload: RecurringTransferRequest): Observable<CreateRecurringTransferResponse> {
+    return this.http.post<CreateRecurringTransferResponse>(this.recurringTransfersApiUrl, payload).pipe(
+      tap(() => {
+        this.recurringTransfersCache = null;
+        this.recurringTransfersInFlight$ = null;
+      })
+    );
+  }
+
+  getRecurringTransfers(forceRefresh: boolean = false): Observable<RecurringTransfersResponse> {
+    if (!forceRefresh && this.recurringTransfersCache) {
+      return of(this.recurringTransfersCache);
+    }
+
+    if (!forceRefresh && this.recurringTransfersInFlight$) {
+      return this.recurringTransfersInFlight$;
+    }
+
+    this.recurringTransfersInFlight$ = this.http
+      .get<RecurringTransfersResponse>(this.recurringTransfersApiUrl)
+      .pipe(
+        tap((response) => {
+          this.recurringTransfersCache = response;
+        }),
+        finalize(() => {
+          this.recurringTransfersInFlight$ = null;
+        }),
+        shareReplay(1)
+      );
+
+    return this.recurringTransfersInFlight$;
+  }
+
   invalidateWalletCache(): void {
     this.bankAccountsCache = null;
     this.transactionsCache = null;
     this.plaidAccountsCache = null;
+    this.recurringTransfersCache = null;
     this.bankAccountsInFlight$ = null;
     this.transactionsInFlight$ = null;
     this.plaidAccountsInFlight$ = null;
+    this.recurringTransfersInFlight$ = null;
   }
 }
