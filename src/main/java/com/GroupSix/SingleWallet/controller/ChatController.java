@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.List;
 
 
@@ -31,6 +33,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/chat")
 public class ChatController {
+
+    private static final Logger log = LoggerFactory.getLogger(ChatController.class);
 
     // ChatService is injected into the controller to handle the actual chat processing and history operations
     private final ChatService chatService;
@@ -45,20 +49,21 @@ public class ChatController {
     public ResponseEntity<ChatResponseDto> sendMessage(@RequestBody ChatRequestDto request, Authentication authentication) {
         
         if (request.getMessage() == null || request.getMessage().isBlank()) {
+            log.warn("POST /api/chat/send - empty message rejected");
             return ResponseEntity.badRequest().body(
                 new ChatResponseDto("Message cannot be empty",
                 java.time.LocalDateTime.now().toString()));
 }
 
         try {
-            // Pull the authenticated user's identifier so the service can scope the request per user
             String userId = authentication.getName();
+            log.info("POST /api/chat/send - user: {}", userId);
             String response = chatService.processMessage(userId, request.getMessage());
             String timestamp = java.time.LocalDateTime.now().toString();
             ChatResponseDto responseDto = new ChatResponseDto(response, timestamp);
             return ResponseEntity.ok(responseDto);
         } catch (Exception e) {
-            // Any unexpected failure is surfaced to the client as a 500 with the error message in the body
+            log.error("Error processing chat message: {}", e.getMessage(), e);
             return ResponseEntity.status(500).body(new ChatResponseDto("Error processing message: " + e.getMessage(), java.time.LocalDateTime.now().toString()));
         }
     }
@@ -66,12 +71,14 @@ public class ChatController {
     // GET /api/chat/history: Returns the authenticated user's stored chat history
     @GetMapping("/history")
     public ResponseEntity<List<ChatMessage>> getChatHistory(Authentication authentication) {
+        String userId = authentication.getName();
+        log.info("GET /api/chat/history - user: {}", userId);
         try {
-            String userId = authentication.getName();
             List<ChatMessage> history = chatService.getChatHistory(userId);
+            log.info("Returning {} chat messages for user: {}", history.size(), userId);
             return ResponseEntity.ok(history);
         } catch (Exception e) {
-            // On error return an empty list with a 500
+            log.error("Failed to fetch chat history for user {}: {}", userId, e.getMessage(), e);
             return ResponseEntity.status(500).body(List.of());
         }
     }
@@ -79,11 +86,14 @@ public class ChatController {
     // DELETE /api/chat/history: Clears the authenticated user's chat history
     @DeleteMapping("/history")
     public ResponseEntity<ChatResponseDto> clearChatHistory(Authentication authentication) {
+        String userId = authentication.getName();
+        log.info("DELETE /api/chat/history - user: {}", userId);
         try {
-            String userId = authentication.getName();
             chatService.clearChatHistory(userId);
+            log.info("Chat history cleared for user: {}", userId);
             return ResponseEntity.ok(new ChatResponseDto("Chat history cleared successfully", java.time.LocalDateTime.now().toString()));
         } catch (Exception e) {
+            log.error("Failed to clear chat history for user {}: {}", userId, e.getMessage(), e);
             return ResponseEntity.status(500).body(new ChatResponseDto("Error clearing chat history: " + e.getMessage(), java.time.LocalDateTime.now().toString()));
         }
     }

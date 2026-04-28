@@ -11,6 +11,8 @@ import com.plaid.client.model.*;
 import com.plaid.client.request.PlaidApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import retrofit2.Response;
 
 import java.io.IOException;
@@ -28,6 +30,8 @@ import java.util.List;
  */
 @Service
 public class PlaidService {
+
+    private static final Logger log = LoggerFactory.getLogger(PlaidService.class);
 
     private final PlaidApi plaidClient;
     private final PlaidConfig plaidConfig;
@@ -49,6 +53,7 @@ public class PlaidService {
      * token for themselves.
      */
     public String createLinkToken(String email) throws IOException {
+        log.info("Creating Plaid link token for email: {}", email);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
@@ -69,7 +74,9 @@ public class PlaidService {
                 .execute();
 
         if (response.isSuccessful() && response.body() != null) {
-            return response.body().getLinkToken();
+            String token = response.body().getLinkToken();
+            log.info("Link token created successfully for email: {}", email);
+            return token;
         } else {
             throw new RuntimeException("Failed to create link token: " + 
                     (response.errorBody() != null ? response.errorBody().string() : "Unknown error"));
@@ -83,6 +90,7 @@ public class PlaidService {
     @Transactional
     public PlaidItem exchangePublicToken(String publicToken, String email,
                                          String institutionId, String institutionName) throws IOException {
+        log.info("Exchanging public token for email: {}, institution: {}", email, institutionName);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found for email: " + email));
 
@@ -106,7 +114,9 @@ public class PlaidService {
 
             // Create and save PlaidItem
             PlaidItem plaidItem = new PlaidItem(user, itemId, accessToken, institutionId, institutionName);
-            return plaidItemRepository.save(plaidItem);
+            PlaidItem saved = plaidItemRepository.save(plaidItem);
+            log.info("Public token exchanged and PlaidItem saved: itemId={} for email: {}", itemId, email);
+            return saved;
         } else {
             throw new RuntimeException("Failed to exchange public token: " + 
                     (response.errorBody() != null ? response.errorBody().string() : "Unknown error"));

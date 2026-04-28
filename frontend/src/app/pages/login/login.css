@@ -133,7 +133,7 @@
 .forgot-link {
     display: block;
     width: fit-content;
-    margin: 6px 0 24px auto;
+    margin: 6px 0 8px auto;
     padding: 0;
     border: none;
     background: transparent;
@@ -143,6 +143,10 @@
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 2px;
+}
+
+.forgot-username-link {
+    margin-bottom: 20px;
 }
 
 /* Login button */

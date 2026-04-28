@@ -10,24 +10,25 @@ import com.GroupSix.SingleWallet.config.JwtService;
 import com.GroupSix.SingleWallet.dto.UpdateUserProfileRequestDto;
 import com.GroupSix.SingleWallet.dto.UserProfileDto;
 import com.GroupSix.SingleWallet.model.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
-import java.util.Random;
-import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.GroupSix.SingleWallet.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.security.SecureRandom;
+
 /* @Service: Tells Spring that this class is a service component, 
 which means it will contain business logic and can be injected into other components like controllers
 */
 @Service
 public class AuthService {
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     // Dependencies for the AuthService, including UserRepository for database operations,
     // PasswordEncoder for hashing passwords, and JwtService for generating JWT tokens
     private final UserRepository userRepository;
@@ -151,38 +152,53 @@ private String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase();
     }
 
-@Transactional
 public void forgotPassword(String email) {
-    System.out.println(">>> FORGOT PASSWORD: looking up email=" + normalize(email));
-    User user = userRepository.findByEmail(normalize(email))
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No account found with that email"));
-
-    String token = String.valueOf(100000 + new Random().nextInt(900000));
-    user.setResetToken(token);
-    user.setResetTokenExpiry(LocalDateTime.now().plusMinutes(5));
-    userRepository.save(user);
-    System.out.println(">>> FORGOT PASSWORD: token saved for " + normalize(email));
-
-    try {
-        emailService.sendPasswordResetEmail(user.getEmail(), token);
-    } catch (Exception e) {
-        System.err.println(">>> FORGOT PASSWORD EMAIL FAILED: " + e.getMessage());
+        String normalizedEmail = normalize(email);
+        log.info("forgotPassword: searching for email='{}'", normalizedEmail);
+        userRepository.findByEmailIgnoreCase(normalizedEmail).ifPresent(user -> {
+            log.info("forgotPassword: user found, sending reset email to '{}'", user.getEmail());
+            String token = String.format("%06d", new SecureRandom().nextInt(1_000_000));
+            user.setResetToken(token);
+            user.setResetTokenExpiry(LocalDateTime.now().plusMinutes(5));
+            userRepository.save(user);
+            try {
+                emailService.sendPasswordResetEmail(user.getEmail(), token);
+                log.info("forgotPassword: reset email dispatched for '{}'", user.getEmail());
+            } catch (Exception e) {
+                log.error("forgotPassword: email send failed for '{}': {}", user.getEmail(), e.getMessage(), e);
+            }
+        });
+        log.info("forgotPassword: completed for email='{}'", normalizedEmail);
     }
-}
 
 public void resetPassword(String token, String newPassword) {
-    User user = userRepository.findByResetToken(token)
-            .orElseThrow(() -> new RuntimeException("Invalid or expired reset token"));
+        User user = userRepository.findByResetToken(token)
+                .orElseThrow(() -> new RuntimeException("Invalid or expired reset token"));
 
-    if (user.getResetTokenExpiry() == null || LocalDateTime.now().isAfter(user.getResetTokenExpiry())) {
-        throw new RuntimeException("Reset token has expired");
+        if (user.getResetTokenExpiry() == null || user.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("Reset token has expired");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setResetToken(null);
+        user.setResetTokenExpiry(null);
+        userRepository.save(user);
     }
 
-    user.setPassword(passwordEncoder.encode(newPassword));
-    user.setResetToken(null);
-    user.setResetTokenExpiry(null);
-    userRepository.save(user);
-}
+public void forgotUsername(String email) {
+        String normalizedEmail = normalize(email);
+        log.info("forgotUsername: searching for email='{}'", normalizedEmail);
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No account found with that email address."));
+        log.info("forgotUsername: user found, sending username email to '{}'", user.getEmail());
+        try {
+            emailService.sendUsernameEmail(user.getEmail(), user.getUsername());
+            log.info("forgotUsername: username email dispatched for '{}'", user.getEmail());
+        } catch (Exception e) {
+            log.error("forgotUsername: email send failed for '{}': {}", user.getEmail(), e.getMessage(), e);
+        }
+        log.info("forgotUsername: completed for email='{}'", normalizedEmail);
+    }
     
 
 }

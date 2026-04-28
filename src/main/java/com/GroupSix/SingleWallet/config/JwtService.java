@@ -9,6 +9,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.security.Key;
 import java.util.Date;
@@ -16,6 +18,8 @@ import java.util.Date;
 // Handles all JWT creation and validation for the application
 @Service
 public class JwtService {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
 
     //Pulls jwt secret from application.properties
     @Value("${jwt.secret}")
@@ -32,6 +36,7 @@ public class JwtService {
 
     // Method to generate a JWT token for a given email
     public String generateToken(String email) {
+        log.debug("Generating JWT token for email: {}", email);
         return Jwts.builder()
                 .setSubject(email)
                 .setIssuedAt(new Date())
@@ -43,13 +48,16 @@ public class JwtService {
     // Method to validate a JWT token and return the email if valid
     public String validateToken(String token) {
         try {
-            return Jwts.parserBuilder()
+            String email = Jwts.parserBuilder()
                     .setSigningKey(getKey())
                     .build()
                     .parseClaimsJws(token)
                     .getBody()
                     .getSubject();
+            log.debug("JWT validated for email: {}", email);
+            return email;
         } catch (Exception e) {
+            log.warn("JWT validation error: {}", e.getMessage());
             throw new RuntimeException("Invalid token");
         }
     }

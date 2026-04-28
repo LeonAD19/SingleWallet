@@ -27,6 +27,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/transactions")
 public class TransactionController {
+
+    private static final Logger log = LoggerFactory.getLogger(TransactionController.class);
 
     private final TransactionService transactionService;
 
@@ -54,15 +58,17 @@ public class TransactionController {
      */
     @PostMapping("/sync")
     public ResponseEntity<Map<String, Object>> syncTransactions(Authentication auth) {
+        String email = auth.getName();
+        log.info("POST /api/transactions/sync - user: {}", email);
         try {
-            String email = auth.getName();
             int count = transactionService.syncTransactionsForEmail(email);
-
+            log.info("Synced {} transactions for user: {}", count, email);
             Map<String, Object> response = new HashMap<>();
             response.put("syncedTransactions", count);
             response.put("message", "Transactions synced successfully");
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            log.error("Failed to sync transactions for user {}: {}", email, e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
             error.put("error", "Failed to sync transactions");
             error.put("message", e.getMessage());
@@ -79,16 +85,18 @@ public class TransactionController {
      */
     @GetMapping
     public ResponseEntity<Map<String, Object>> getTransactions(Authentication auth) {
+        String email = auth.getName();
+        log.info("GET /api/transactions - user: {}", email);
         try {
-            String email = auth.getName();
             List<TransactionResponseDto> transactions =
                     transactionService.getStoredTransactionsForEmail(email);
-
+            log.info("Returning {} transactions for user: {}", transactions.size(), email);
             Map<String, Object> response = new HashMap<>();
             response.put("transactions", transactions);
             response.put("totalTransactions", transactions.size());
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            log.error("Failed to fetch transactions for user {}: {}", email, e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
             error.put("error", "Failed to fetch transactions");
             error.put("message", e.getMessage());
@@ -109,17 +117,19 @@ public class TransactionController {
     public ResponseEntity<Map<String, Object>> getTransactionsByAccount(
             @PathVariable String plaidAccountId,
             Authentication auth) {
+        String email = auth.getName();
+        log.info("GET /api/transactions/account/{} - user: {}", plaidAccountId, email);
         try {
-            String email = auth.getName();
             List<TransactionResponseDto> transactions =
                     transactionService.getStoredTransactionsForAccount(email, plaidAccountId);
-
+            log.info("Returning {} transactions for account {} user: {}", transactions.size(), plaidAccountId, email);
             Map<String, Object> response = new HashMap<>();
             response.put("transactions", transactions);
             response.put("totalTransactions", transactions.size());
             response.put("plaidAccountId", plaidAccountId);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            log.error("Failed to fetch transactions for account {} user {}: {}", plaidAccountId, email, e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
             error.put("error", "Failed to fetch transactions for account");
             error.put("message", e.getMessage());
