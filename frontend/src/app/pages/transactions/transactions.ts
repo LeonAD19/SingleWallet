@@ -28,6 +28,8 @@ interface TransactionItem {
   status: string;
 }
 
+type AmountSortMode = 'default' | 'amount_desc' | 'amount_asc';
+
 @Component({
   selector: 'app-transactions',
   standalone: true,
@@ -42,6 +44,7 @@ export class TransactionsComponent implements OnInit {
   transactions: TransactionItem[] = [];
   groupedTransactions: Array<{ date: string; total: number; items: TransactionItem[] }> = [];
   searchQuery = '';
+  sortMode: AmountSortMode = 'default';
   selectedAccountId: string | null = null;
   isAccountLoading = false;
   isSyncingPlaid = false;
@@ -141,6 +144,28 @@ export class TransactionsComponent implements OnInit {
     this.errorMessage = '';
     this.activeTransactions = this.storedTransactions;
     this.rebuildView();
+  }
+
+  cycleSortMode(): void {
+    if (this.sortMode === 'default') {
+      this.sortMode = 'amount_desc';
+    } else if (this.sortMode === 'amount_desc') {
+      this.sortMode = 'amount_asc';
+    } else {
+      this.sortMode = 'default';
+    }
+
+    this.rebuildView();
+  }
+
+  get sortButtonLabel(): string {
+    if (this.sortMode === 'amount_desc') {
+      return 'Sort: Highest';
+    }
+    if (this.sortMode === 'amount_asc') {
+      return 'Sort: Lowest';
+    }
+    return 'Sort';
   }
 
   syncPlaidTransactions(showStatus: boolean = true): void {
@@ -346,6 +371,23 @@ export class TransactionsComponent implements OnInit {
   }
 
   private buildGroupedTransactions() {
+    if (this.sortMode !== 'default') {
+      const sortedItems = [...this.transactions].sort((a, b) =>
+        this.sortMode === 'amount_desc' ? b.amount - a.amount : a.amount - b.amount
+      );
+
+      return [
+        {
+          date: 'Sorted by amount',
+          total: sortedItems.reduce(
+            (sum, item) => sum + (item.direction === 'credit' ? item.amount : -item.amount),
+            0,
+          ),
+          items: sortedItems,
+        },
+      ];
+    }
+
     const groups = new Map<string, TransactionItem[]>();
 
     for (const transaction of this.transactions) {

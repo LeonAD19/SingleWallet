@@ -72,7 +72,7 @@
 
                 <div class="toolbar-actions">
                     <button type="button" class="ghost-btn compact">Edit multiple</button>
-                    <button type="button" class="ghost-btn compact">Sort</button>
+                    <button type="button" class="ghost-btn compact" (click)="cycleSortMode()">{{ sortButtonLabel }}</button>
                     <button type="button" class="ghost-btn compact">Columns</button>
                 </div>
             </div>
@@ -108,7 +108,7 @@
 
             <section class="day-group" *ngFor="let group of groupedTransactions">
                 <div class="day-header">
-                    <h3>{{ group.date | date:'MMMM d, y' }}</h3>
+                    <h3>{{ group.date === 'Sorted by amount' ? group.date : (group.date | date:'MMMM d, y') }}</h3>
                     <span [class.positive]="group.total > 0" [class.negative]="group.total < 0">
                         {{ group.total > 0 ? '+' : '-' }}${{ (group.total > 0 ? group.total : -group.total) | number:'1.2-2' }}
                     </span>
