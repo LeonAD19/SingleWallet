@@ -22,8 +22,6 @@
         </div>
     </div>
 
-    <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
-
     <div class="content-layout">
         <aside class="suggestions-panel" *ngIf="messages.length === 0 && !historyLoading">
             <h3 class="panel-title">Try asking about:</h3>
@@ -66,17 +64,34 @@
             </ng-container>
 
             <ng-container *ngIf="!historyLoading && messages.length > 0">
-                <div class="message-row"
-                    *ngFor="let message of messages; trackBy: trackByIndex"
-                    [class.user-row]="message.role === 'user'"
-                    [class.assistant-row]="message.role === 'assistant'">
-                    <article class="message-bubble"
-                        [class.user-bubble]="message.role === 'user'"
-                        [class.assistant-bubble]="message.role === 'assistant'"
-                        [class.error-bubble]="message.isError">
-                        <p>{{ message.content }}</p>
-                        <span class="time-stamp">{{ formatTime(message.timestamp) }}</span>
-                    </article>
+                <div *ngFor="let message of messages; trackBy: trackByIndex">
+                    <!-- Regular message bubbles -->
+                    <div *ngIf="message.role !== 'suggestions'"
+                        class="message-row"
+                        [class.user-row]="message.role === 'user'"
+                        [class.assistant-row]="message.role === 'assistant'">
+                        <article class="message-bubble"
+                            [class.user-bubble]="message.role === 'user'"
+                            [class.assistant-bubble]="message.role === 'assistant'"
+                            [class.error-bubble]="message.isError">
+                            <p [innerHTML]="formatMessageContent(message.content)"></p>
+                            <span class="time-stamp">{{ formatTime(message.timestamp) }}</span>
+                        </article>
+                    </div>
+                    
+                    <!-- Inline follow-up suggestions -->
+                    <div *ngIf="message.role === 'suggestions'" class="inline-suggestions">
+                        <p class="suggestions-label">💡 You might also ask:</p>
+                        <div class="suggestion-chips">
+                            <button 
+                                *ngFor="let suggestion of message.suggestions" 
+                                class="suggestion-chip"
+                                (click)="useSuggestedPrompt(suggestion)"
+                                type="button">
+                                {{ suggestion }}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </ng-container>
         </div>
@@ -99,19 +114,6 @@
             <span class="loader-dot"></span>
             <span class="loader-dot"></span>
             <span class="typing-label">Assistant is typing...</span>
-        </div>
-
-        <div class="follow-up-section" *ngIf="showFollowUps && !isLoading">
-            <p class="follow-up-label">💡 You might also want to ask:</p>
-            <div class="follow-up-chips">
-                <button 
-                    *ngFor="let suggestion of getRandomFollowUps()" 
-                    class="follow-up-chip"
-                    (click)="useSuggestedPrompt(suggestion)"
-                    [disabled]="isLoading">
-                    {{ suggestion }}
-                </button>
-            </div>
         </div>
     </section>
     </div>

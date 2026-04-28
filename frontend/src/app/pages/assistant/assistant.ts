@@ -1,14 +1,16 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ChatHistoryMessage, ChatService } from '../../services/chat';
 import { finalize, timeout } from 'rxjs';
 
 interface UiChatMessage {
-  role: 'user' | 'assistant';
+  role: 'user' | 'assistant' | 'suggestions';
   content: string;
   timestamp: string;
   isError?: boolean;
+  suggestions?: string[];
 }
 
 @Component({
@@ -23,7 +25,6 @@ export class AssistantComponent implements OnInit {
   messages: UiChatMessage[] = [];
   isLoading = false;
   historyLoading = true;
-  errorMessage = '';
 
   suggestedPrompts = [
     '💰 What\'s my total balance?',
@@ -49,11 +50,10 @@ export class AssistantComponent implements OnInit {
     '💸 When did I spend the most?'
   ];
 
-  showFollowUps = false;
-
   constructor(
     private chatService: ChatService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private sanitizer: DomSanitizer
   ) {}
 
   ngOnInit(): void {
@@ -71,8 +71,9 @@ export class AssistantComponent implements OnInit {
       return;
     }
 
-    this.errorMessage = '';
-    this.showFollowUps = false;
+    // Remove any existing suggestion messages
+    this.messages = this.messages.filter(msg => msg.role !== 'suggestions');
+    
     this.messages.push({
       role: 'user',
       content: message,
@@ -86,6 +87,7 @@ export class AssistantComponent implements OnInit {
       timeout(20000),
       finalize(() => {
         this.isLoading = false;
+        this.cdr.detectChanges();
       }),
     ).subscribe({
       next: (response) => {
@@ -96,18 +98,22 @@ export class AssistantComponent implements OnInit {
             timestamp: new Date().toISOString(),
             isError: true,
           });
-          this.showFollowUps = true;
-          this.cdr.detectChanges();
-          setTimeout(() => this.scrollToBottom(), 100);
-          return;
+        } else {
+          this.messages.push({
+            role: 'assistant',
+            content: response.response,
+            timestamp: response.timestamp,
+          });
         }
-
+        
+        // Add follow-up suggestions inline
         this.messages.push({
-          role: 'assistant',
-          content: response.response,
-          timestamp: response.timestamp,
+          role: 'suggestions',
+          content: '',
+          timestamp: new Date().toISOString(),
+          suggestions: this.getRandomFollowUps()
         });
-        this.showFollowUps = true;
+        
         this.cdr.detectChanges();
         setTimeout(() => this.scrollToBottom(), 100);
       },
@@ -118,7 +124,15 @@ export class AssistantComponent implements OnInit {
           timestamp: new Date().toISOString(),
           isError: true,
         });
-        this.showFollowUps = true;
+        
+        // Add follow-up suggestions even after error
+        this.messages.push({
+          role: 'suggestions',
+          content: '',
+          timestamp: new Date().toISOString(),
+          suggestions: this.getRandomFollowUps()
+        });
+        
         this.cdr.detectChanges();
         setTimeout(() => this.scrollToBottom(), 100);
       },
@@ -181,11 +195,9 @@ export class AssistantComponent implements OnInit {
     this.chatService.clearHistory().subscribe({
       next: () => {
         this.messages = [];
-        this.errorMessage = '';
-        this.showFollowUps = false;
       },
       error: () => {
-        this.errorMessage = 'Failed to clear chat history. Please try again.';
+        alert('Failed to clear chat history. Please try again.');
       },
     });
   }
@@ -193,6 +205,14 @@ export class AssistantComponent implements OnInit {
   getRandomFollowUps(): string[] {
     const shuffled = [...this.followUpSuggestions].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, 4);
+  }
+
+  formatMessageContent(content: string): SafeHtml {
+    // Convert **bold** to <strong>bold</strong>
+    let formatted = content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // Convert newlines to <br>
+    formatted = formatted.replace(/\n/g, '<br>');
+    return this.sanitizer.sanitize(1, formatted) || '';
   }
 
   private scrollToBottom(): void {
