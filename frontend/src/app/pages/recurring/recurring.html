@@ -1,17 +1,79 @@
 <section class="recurring-page">
-    <h1>Recurring Payments</h1>
-    <p class="subtitle"></p>
+  <h1>Recurring Payments</h1>
+  <p class="subtitle">Schedule recurring charges between your linked accounts.</p>
 
-    <div class="card recurring-status-card">
-        <p class="eyebrow">Coming Soon</p>
-        <h2>Page under construction</h2>
-        <p class="description">
-            Recurring payments help you manage scheduled money movement like subscriptions, bills, and automatic
-            transfers so important payments stay organized in one place.
-        </p>
-        <p class="description">
-            When this feature arrives, it will bring clearer planning, easier tracking of repeat activity, and more
-            confidence in staying on top of regular expenses.
-        </p>
+  <div class="card recurring-card" *ngIf="!isLoading; else loadingState">
+    <p class="eyebrow">Schedule Setup</p>
+
+    <p class="status error" *ngIf="errorMessage">{{ errorMessage }}</p>
+    <p class="status success" *ngIf="successMessage">{{ successMessage }}</p>
+
+    <div class="form-grid" *ngIf="accounts.length >= 2; else notEnoughAccounts">
+      <label>
+        From account
+        <select [(ngModel)]="fromAccountId" name="fromAccountId">
+          <option *ngFor="let account of accounts" [value]="account.id">
+            {{ account.name }} ({{ account.institution }})
+          </option>
+        </select>
+      </label>
+
+      <label>
+        To account
+        <select [(ngModel)]="toAccountId" name="toAccountId">
+          <option *ngFor="let account of accounts" [value]="account.id">
+            {{ account.name }} ({{ account.institution }})
+          </option>
+        </select>
+      </label>
+
+      <label>
+        Amount
+        <input type="number" min="0.01" step="0.01" [(ngModel)]="amount" name="amount" placeholder="0.00" />
+      </label>
+
+      <label>
+        Frequency
+        <select [(ngModel)]="frequency" name="frequency">
+          <option value="weekly">Weekly</option>
+          <option value="biweekly">Biweekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </label>
+
+      <label>
+        Start date
+        <input type="date" [(ngModel)]="startDate" name="startDate" />
+      </label>
+
+      <label>
+        Note (optional)
+        <input type="text" maxlength="120" [(ngModel)]="note" name="note" placeholder="Example: Savings goal" />
+      </label>
     </div>
+
+    <ng-template #notEnoughAccounts>
+      <p class="description">Link at least two accounts before creating a recurring transfer.</p>
+    </ng-template>
+
+    <button type="button" class="schedule-button" [disabled]="!canSubmit" (click)="createRecurringTransfer()">
+      Schedule recurring charge
+    </button>
+  </div>
+
+  <ng-template #loadingState>
+    <div class="card recurring-card">
+      <p class="description">Loading recurring transfer setup...</p>
+    </div>
+  </ng-template>
+
+  <div class="card schedules-card" *ngIf="recurringTransfers.length > 0">
+    <h2>Saved schedules</h2>
+    <ul>
+      <li *ngFor="let schedule of recurringTransfers">
+        ${{ schedule.amount | number:'1.2-2' }} {{ schedule.frequency }} starting
+        {{ schedule.startDate | date:'MMM d, y' }} ({{ schedule.status }})
+      </li>
+    </ul>
+  </div>
 </section>
